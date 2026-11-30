@@ -1,27 +1,30 @@
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-.env
+.venv/
 venv/
-.venv
+.pytest_cache/
+
+# Data downloaded or derived locally (see data/README.md)
+data/*.csv
+data/*.npz
+data/sp80090b/
+data/sp80090b_rep/
+
+# Fetched by scripts/setup_tools.sh (micro-ecc, pinned)
+firmware/third_party/*
+!firmware/third_party/x25519-cortex-m4-gcc.s
+!firmware/third_party/LICENSE-*.txt
+
+# Build and run artefacts
+*.so
+*.o
+*.elf
+results/logs/
+results/tamarin/*.log
+
+# Editors and secrets
 .idea/
 .vscode/
-*.log
+.env
+.claude/settings.local.json
