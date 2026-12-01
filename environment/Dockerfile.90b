@@ -1,0 +1,6 @@
+# NIST SP 800-90B entropy assessment tool, built from the pinned upstream commit.
+FROM debian:12
+RUN apt-get update -qq && apt-get install -y -qq g++ make libbz2-dev libdivsufsort-dev libjsoncpp-dev libssl-dev libmpfr-dev libgmp-dev >/dev/null
+COPY . /src
+WORKDIR /src/cpp
+RUN make -j4 iid non_iid restart
