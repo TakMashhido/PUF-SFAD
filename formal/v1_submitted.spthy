@@ -1,0 +1,33 @@
+theory PUFSFAD_v1
+begin
+/* The protocol as originally submitted, with the compromise events its threat model names.
+   Every property below except origin is expected to be FALSIFIED. */
+builtins: hashing, symmetric-encryption
+functions: fe_gen/2, fe_rep/2
+equations: fe_rep(fe_gen(s, r), r) = s
+
+rule Enroll:
+  [ Fr(~id), Fr(~r), Fr(~k) ]
+  --[ Enrolled(~id) ]-> [ !DB(~id, fe_gen(~k, ~r), ~k), !Silicon(~id, ~r), Out(~id) ]
+rule Request:            // the relay sends only the identifier
+  [ In(id) ] --> [ Req(id) ]
+rule Server:
+  [ Req(id), !DB(id, P, k), Fr(~n), Fr(~fw) ]
+  --[ ServerAccepts(id, ~n), Sent(id, ~fw) ]->
+  [ Out(<P, ~n, senc(~fw, h(<~n, k>))>) ]
+rule DeviceRequest:
+  [ !Silicon(id, r) ] --[ DeviceRequests(id) ]-> [ Out(id) ]
+rule Install:
+  [ !Silicon(id, r), !DB(id, P, k), In(<P, n, senc(fw, h(<n, k>))>) ]
+  --[ Installed(id, fw) ]-> [ ]
+rule Reveal_Silicon: [ !Silicon(id, r) ] --[ RevSilicon(id) ]-> [ Out(r) ]
+rule Breach_DB:      [ !DB(id, P, k) ]  --[ Breach(id) ]-> [ Out(<P, k>) ]
+
+lemma executable: exists-trace "Ex id fw #i. Installed(id, fw)@i & not (Ex x #j. RevSilicon(x)@j) & not (Ex x #j. Breach(x)@j)"
+lemma secrecy_no_compromise: "All id fw #i #j. Sent(id, fw)@i & K(fw)@j ==> (Ex #r. RevSilicon(id)@r) | (Ex #r. Breach(id)@r)"
+lemma forward_secrecy: "All id fw #i #j. Sent(id, fw)@i & K(fw)@j & not (Ex #r. Breach(id)@r) ==> (Ex #r. RevSilicon(id)@r & r < i)"
+lemma database_breach: "All id fw #i #j. Sent(id, fw)@i & K(fw)@j ==> (Ex #r. RevSilicon(id)@r)"
+lemma device_authentication: "All id n #i. ServerAccepts(id, n)@i ==> (Ex #j. DeviceRequests(id)@j & j < i) | (Ex #r. RevSilicon(id)@r) | (Ex #r. Breach(id)@r)"
+lemma origin: "All id fw #i. Installed(id, fw)@i ==> (Ex #j. Sent(id, fw)@j & j < i) | (Ex #r. RevSilicon(id)@r) | (Ex #r. Breach(id)@r)"
+lemma injective_installation: "All id fw #i. Installed(id, fw)@i ==> (Ex #j. Sent(id, fw)@j & j < i & not (Ex #k. Installed(id, fw)@k & not (#k = #i))) | (Ex #r. RevSilicon(id)@r) | (Ex #r. Breach(id)@r)"
+end
