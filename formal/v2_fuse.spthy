@@ -1,0 +1,22 @@
+theory PUFSFAD_fuse
+begin
+/* Boot-path selection with an explicit legacy installation rule, a one-way fuse and flash that
+   the attacker may erase. The secure channel is abstracted by a per-device key. */
+builtins: symmetric-encryption, signing
+rule Vendor: [ Fr(~v) ] --> [ !VSk(~v), !VPk(pk(~v)), Out(pk(~v)) ]
+rule Make: [ Fr(~id) ] --[ Made(~id) ]-> [ Fuse(~id, 'legacy'), Flash(~id, 'blank'), Out(~id) ]
+rule Enroll: [ Fuse(id, 'legacy'), Fr(~k) ] --[ BlowFuse(id) ]-> [ Fuse(id, 'secure'), !Key(id, ~k) ]
+rule EraseFlash: [ Flash(id, x) ] --[ Erased(id) ]-> [ Flash(id, 'blank') ]
+rule ReleaseSecure: [ !VSk(v), !Key(id, k), Fr(~fw) ] --[ RelSecure(id, ~fw) ]-> [ Out(senc(<'psf', ~fw, sign(~fw, v)>, k)) ]
+rule ReleaseLegacy: [ !VSk(v), Fr(~fw) ] --[ RelLegacy(~fw) ]-> [ Out(<~fw, sign(~fw, v)>) ]
+rule InstallLegacy: [ Fuse(id, 'legacy'), Flash(id, x), !VPk(pkV), In(<fw, sig>) ]
+  --[ Eq(verify(sig, fw, pkV), true), Install(id, 'legacy', fw) ]-> [ Fuse(id, 'legacy'), Flash(id, fw) ]
+rule InstallSecure: [ Fuse(id, 'secure'), Flash(id, x), !Key(id, k), !VPk(pkV), In(senc(<'psf', fw, sig>, k)) ]
+  --[ Eq(verify(sig, fw, pkV), true), Install(id, 'secure', fw) ]-> [ Fuse(id, 'secure'), Flash(id, fw) ]
+restriction eq: "All x y #i. Eq(x, y)@i ==> x = y"
+lemma secure_updates_work: exists-trace "Ex id fw #i #j. BlowFuse(id)@i & Install(id, 'secure', fw)@j"
+lemma legacy_updates_work: exists-trace "Ex id fw #j. Install(id, 'legacy', fw)@j"
+lemma fuse_monotone [reuse, use_induction]: "All id fw #i #j. BlowFuse(id)@i & Install(id, 'legacy', fw)@j ==> j < i"
+lemma no_downgrade: "All id p fw #i #j. BlowFuse(id)@i & Install(id, p, fw)@j & i < j ==> p = 'secure'"
+lemma no_downgrade_after_erase: "All id p fw #i #e #j. BlowFuse(id)@i & Erased(id)@e & Install(id, p, fw)@j & i < e & e < j ==> p = 'secure'"
+end
