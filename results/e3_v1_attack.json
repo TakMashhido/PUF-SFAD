@@ -1,0 +1,17 @@
+{
+ "trials_per_device": 10,
+ "codebit_accuracy": {
+  "mean": 0.9812558356676003,
+  "min": 0.9088235294117646
+ },
+ "keys_recovered": 450,
+ "keys_total": 840,
+ "success_rate": 0.5357142857142857,
+ "devices_broken_at_least_once": 45,
+ "devices_always": 45,
+ "devices": 84,
+ "control_unbiased_simulated": {
+  "codebit_accuracy": 0.49904295051353875,
+  "keys_recovered": 0
+ }
+}

@@ -1,0 +1,159 @@
+theory PUFSFAD_rollback
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: natural-numbers
+functions: fst/1, pair/2, snd/1
+equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
+
+/* looping facts with injective instances: Ctr/2 */
+
+rule (modulo E) Make:
+   [ Fr( ~id ) ] --[ Made( ~id ) ]-> [ Ctr( ~id, %1 ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Install:
+   [ Ctr( id, %c ), In( %v ) ]
+  --[ Less( %c, %v ), Install( id, %v ) ]->
+   [ Ctr( id, %v ) ]
+
+  // loop breaker: [0]
+  /* has exactly the trivial AC variant */
+
+restriction less:
+  "∀ a b #i. (Less( a, b ) @ #i) ⇒ (a ⊏ b)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ a b #i. (Less( a, b ) @ #i) ⇒ (a ⊏ b)"
+  */
+
+lemma executable:
+  exists-trace
+  "∃ id v w #i #j.
+    ((Install( id, v ) @ #i) ∧ (Install( id, w ) @ #j)) ∧ (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ id v w #i #j.
+  (Install( id, v ) @ #i) ∧ (Install( id, w ) @ #j) ∧ #i < #j"
+*/
+simplify
+solve( Ctr( id, %c ) ▶₀ #i )
+  case Make
+  solve( Ctr( ~id, %c ) ▶₀ #j )
+    case Install
+    solve( Ctr( ~id, %c.1 ) ▶₀ #vr.1 )
+      case Make
+      solve( %1 ⊏ %c )
+        case SubtermSplit1
+        solve( (%newVar%+%1) ⊏ %v )
+          case SubtermSplit1
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_rollback [use_induction]:
+  all-traces
+  "∀ id v w #i #j.
+    (((Install( id, v ) @ #i) ∧ (Install( id, w ) @ #j)) ∧ (#i < #j)) ⇒
+    (v ⊏ w)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id v w #i #j.
+  (Install( id, v ) @ #i) ∧ (Install( id, w ) @ #j)
+ ∧
+  (#i < #j) ∧ (¬(v ⊏ w))"
+*/
+induction
+  case empty_trace
+  by contradiction /* from formulas */
+next
+  case non_empty_trace
+  simplify
+  solve( Ctr( id, %c ) ▶₀ #i )
+    case Install
+    solve( Ctr( id, %c.1 ) ▶₀ #j )
+      case Install
+      simplify
+      solve( (#vr.1 = #i)  ∥ (#i < #vr.1)  ∥ (%c.1 ⊏ %v) )
+        case case_1
+        by contradiction /* contradictory subterm store */
+      next
+        case case_2
+        by contradiction /* from formulas */
+      next
+        case case_3
+        solve( (#vr.1 = #vr)  ∥ (#vr < #vr.1)  ∥ (%c.1 ⊏ %c) )
+          case case_1
+          by contradiction /* cyclic */
+        next
+          case case_2
+          solve( (#i = #vr.1)  ∥ (#vr.1 < #i) )
+            case case_1
+            by contradiction /* contradictory subterm store */
+          next
+            case case_2
+            by contradiction /* non-injective facts (#vr,#vr.1,#i) */
+          qed
+        next
+          case case_3
+          solve( (#i = #vr.1)  ∥ (#vr.1 < #i) )
+            case case_1
+            by contradiction /* contradictory subterm store */
+          next
+            case case_2
+            by contradiction /* non-injective facts (#vr.1,#i,#j) */
+          qed
+        qed
+      qed
+    next
+      case Make
+      by contradiction /* cyclic */
+    qed
+  next
+    case Make
+    simplify
+    solve( Ctr( ~id, %c ) ▶₀ #j )
+      case Install
+      simplify
+      solve( (#vr.1 = #i)  ∥ (#i < #vr.1)  ∥ (%c ⊏ %v) )
+        case case_1
+        by contradiction /* contradictory subterm store */
+      next
+        case case_2
+        by contradiction /* from formulas */
+      next
+        case case_3
+        solve( (#i = #vr.1)  ∥ (#vr.1 < #i) )
+          case case_1
+          by contradiction /* contradictory subterm store */
+        next
+          case case_2
+          by contradiction /* cyclic */
+        qed
+      qed
+    next
+      case Make
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end

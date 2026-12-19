@@ -1,0 +1,316 @@
+{
+ "enrol": {
+  "m0": {
+   "pairs_scanned": 4505,
+   "select_encode": 550011,
+   "keygen": 5415072,
+   "stack": 1012
+  },
+  "m3": {
+   "pairs_scanned": 4505,
+   "select_encode": 349016,
+   "keygen": 2010818,
+   "stack": 940
+  },
+  "m4": {
+   "pairs_scanned": 4505,
+   "select_encode": 370474,
+   "keygen": 577012,
+   "stack": 956
+  }
+ },
+ "update": {
+  "m0": {
+   "boot": 3813604,
+   "m1": 16495094,
+   "m2": 24201041,
+   "image": 121948724,
+   "m3": 32225,
+   "stack": {
+    "boot": 1300,
+    "m1": 1756,
+    "m2": 1916,
+    "image": 1452,
+    "m3": 836
+   },
+   "record": 1220,
+   "pairs": 4505
+  },
+  "m3": {
+   "boot": 3110493,
+   "m1": 6180921,
+   "m2": 7872841,
+   "image": 70663288,
+   "m3": 20615,
+   "stack": {
+    "boot": 1284,
+    "m1": 1740,
+    "m2": 1860,
+    "image": 1444,
+    "m3": 756
+   },
+   "record": 1220,
+   "pairs": 4505
+  },
+  "m4": {
+   "boot": 3097423,
+   "m1": 1874983,
+   "m2": 3271655,
+   "image": 69310295,
+   "m3": 20446,
+   "stack": {
+    "boot": 1276,
+    "m1": 1740,
+    "m2": 1860,
+    "image": 1436,
+    "m3": 756
+   },
+   "record": 1220,
+   "pairs": 4505
+  }
+ },
+ "base": {
+  "m0": {
+   "ecdsa_verify": 13157709,
+   "sha256_image": 34522098,
+   "image_gcm_hash": 121948755,
+   "x25519": 5365271,
+   "aes_kw": 81537,
+   "fe_plain": 3708499,
+   "fe_masked": 3760956,
+   "hkdf": 79460,
+   "fe_encode_only": 51796,
+   "gcm_init": 6796,
+   "aes_ctr_4k": 907593,
+   "ghash_4k": 404743,
+   "bch_decode": 853263,
+   "hmac": 48134,
+   "stack": {
+    "ecdsa": 1116,
+    "sha": 332,
+    "image": 1452,
+    "x25519": 932,
+    "fe_plain": 1060,
+    "fe_masked": 1060
+   }
+  },
+  "m3": {
+   "ecdsa_verify": 3544483,
+   "sha256_image": 19023091,
+   "image_gcm_hash": 70663311,
+   "x25519": 1980714,
+   "aes_kw": 41741,
+   "fe_plain": 3034647,
+   "fe_masked": 3077187,
+   "hkdf": 48030,
+   "fe_encode_only": 41946,
+   "gcm_init": 3664,
+   "aes_ctr_4k": 476871,
+   "ghash_4k": 296931,
+   "bch_decode": 714724,
+   "hmac": 28679,
+   "stack": {
+    "ecdsa": 892,
+    "sha": 316,
+    "image": 1444,
+    "x25519": 740,
+    "fe_plain": 1044,
+    "fe_masked": 1044
+   }
+  },
+  "m4": {
+   "ecdsa_verify": 1840561,
+   "sha256_image": 18367571,
+   "image_gcm_hash": 69310318,
+   "x25519": 547849,
+   "aes_kw": 41655,
+   "fe_plain": 3022503,
+   "fe_masked": 3065047,
+   "hkdf": 46602,
+   "fe_encode_only": 41950,
+   "gcm_init": 3666,
+   "aes_ctr_4k": 476100,
+   "ghash_4k": 287669,
+   "bch_decode": 712833,
+   "hmac": 27813,
+   "stack": {
+    "ecdsa": 892,
+    "sha": 316,
+    "image": 1436,
+    "x25519": 416,
+    "fe_plain": 1036,
+    "fe_masked": 1036
+   }
+  }
+ },
+ "accum": {
+  "m0": {
+   "boot_accumulate": 35560643,
+   "boot_accumulate_rotate": 69000210,
+   "stack": {
+    "accumulate": 1828,
+    "rotate": 1948
+   },
+   "sealed_bytes": 26128
+  },
+  "m3": {
+   "boot_accumulate": 22873943,
+   "boot_accumulate_rotate": 41955893,
+   "stack": {
+    "accumulate": 1804,
+    "rotate": 1932
+   },
+   "sealed_bytes": 26128
+  },
+  "m4": {
+   "boot_accumulate": 22487819,
+   "boot_accumulate_rotate": 39849565,
+   "stack": {
+    "accumulate": 1804,
+    "rotate": 1932
+   },
+   "sealed_bytes": 26128
+  }
+ },
+ "update_portable": {
+  "m0": {
+   "boot": 3813604,
+   "m1": 49976471,
+   "m2": 47510562,
+   "image": 121948724,
+   "m3": 32225,
+   "stack": {
+    "boot": 1300,
+    "m1": 2180,
+    "m2": 2292,
+    "image": 1452,
+    "m3": 836
+   },
+   "record": 1220,
+   "pairs": 4505
+  },
+  "m3": {
+   "boot": 3110493,
+   "m1": 42489930,
+   "m2": 32277002,
+   "image": 70663288,
+   "m3": 20615,
+   "stack": {
+    "boot": 1284,
+    "m1": 2128,
+    "m2": 2248,
+    "image": 1444,
+    "m3": 756
+   },
+   "record": 1220,
+   "pairs": 4505
+  },
+  "m4": {
+   "boot": 3097423,
+   "m1": 39957515,
+   "m2": 28677581,
+   "image": 69310295,
+   "m3": 20446,
+   "stack": {
+    "boot": 1276,
+    "m1": 2128,
+    "m2": 2248,
+    "image": 1436,
+    "m3": 756
+   },
+   "record": 1220,
+   "pairs": 4505
+  }
+ },
+ "base_portable": {
+  "m0": {
+   "ecdsa_verify": 13605520,
+   "sha256_image": 34522098,
+   "image_gcm_hash": 121948755,
+   "x25519": 16525730,
+   "aes_kw": 81537,
+   "fe_plain": 3708499,
+   "fe_masked": 3760956,
+   "hkdf": 79460,
+   "fe_encode_only": 51796,
+   "gcm_init": 6796,
+   "aes_ctr_4k": 907593,
+   "ghash_4k": 404743,
+   "bch_decode": 853263,
+   "hmac": 48134,
+   "stack": {
+    "ecdsa": 920,
+    "sha": 332,
+    "image": 1452,
+    "x25519": 1436,
+    "fe_plain": 1060,
+    "fe_masked": 1060
+   }
+  },
+  "m3": {
+   "ecdsa_verify": 3832659,
+   "sha256_image": 19023091,
+   "image_gcm_hash": 70663311,
+   "x25519": 14083717,
+   "aes_kw": 41741,
+   "fe_plain": 3034647,
+   "fe_masked": 3077187,
+   "hkdf": 48030,
+   "fe_encode_only": 41946,
+   "gcm_init": 3664,
+   "aes_ctr_4k": 476871,
+   "ghash_4k": 296931,
+   "bch_decode": 714724,
+   "hmac": 28679,
+   "stack": {
+    "ecdsa": 888,
+    "sha": 316,
+    "image": 1444,
+    "x25519": 1392,
+    "fe_plain": 1044,
+    "fe_masked": 1044
+   }
+  },
+  "m4": {
+   "ecdsa_verify": 1835798,
+   "sha256_image": 18367571,
+   "image_gcm_hash": 69310318,
+   "x25519": 13242025,
+   "aes_kw": 41655,
+   "fe_plain": 3022503,
+   "fe_masked": 3065047,
+   "hkdf": 46602,
+   "fe_encode_only": 41950,
+   "gcm_init": 3666,
+   "aes_ctr_4k": 476100,
+   "ghash_4k": 287669,
+   "bch_decode": 712833,
+   "hmac": 27813,
+   "stack": {
+    "ecdsa": 892,
+    "sha": 316,
+    "image": 1436,
+    "x25519": 1392,
+    "fe_plain": 1036,
+    "fe_masked": 1036
+   },
+   "x25519_asm_m4": 547840
+  }
+ },
+ "text_bytes": {
+  "m0": 19888,
+  "m3": 20932,
+  "m4": 18500,
+  "m0s": 16976,
+  "m3s": 18492,
+  "m4s": 15724,
+  "m0p": 18988,
+  "m3p": 19476,
+  "m4p": 20668
+ },
+ "calibration": {
+  "published_hw_m4_x25519": 548873,
+  "simulated": 547840,
+  "error": -0.0018820382857236417
+ }
+}

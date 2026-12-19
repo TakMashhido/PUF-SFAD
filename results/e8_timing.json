@@ -1,0 +1,121 @@
+{
+ "decoder": {
+  "m0": {
+   "runs": 200,
+   "weights": [
+    0,
+    1,
+    5,
+    10,
+    20,
+    30,
+    42,
+    43,
+    60,
+    120
+   ],
+   "distinct": 1,
+   "cycles": 853263,
+   "spread": 0
+  },
+  "m3": {
+   "runs": 200,
+   "weights": [
+    0,
+    1,
+    5,
+    10,
+    20,
+    30,
+    42,
+    43,
+    60,
+    120
+   ],
+   "distinct": 1,
+   "cycles": 714724,
+   "spread": 0
+  },
+  "m4": {
+   "runs": 200,
+   "weights": [
+    0,
+    1,
+    5,
+    10,
+    20,
+    30,
+    42,
+    43,
+    60,
+    120
+   ],
+   "distinct": 1,
+   "cycles": 712833,
+   "spread": 0
+  }
+ },
+ "reproduce": {
+  "m0": {
+   "runs": 12,
+   "successes": 9,
+   "distinct": 1,
+   "cycles": 3760952,
+   "spread": 0
+  },
+  "m3": {
+   "runs": 12,
+   "successes": 9,
+   "distinct": 1,
+   "cycles": 3077185,
+   "spread": 0
+  },
+  "m4": {
+   "runs": 12,
+   "successes": 9,
+   "distinct": 1,
+   "cycles": 3065046,
+   "spread": 0
+  }
+ },
+ "x25519_portable": {
+  "m0": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 16525723,
+   "spread": 0
+  },
+  "m3": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 14083710,
+   "spread": 0
+  },
+  "m4": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 13242019,
+   "spread": 0
+  }
+ },
+ "x25519_asm": {
+  "m0": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 5365264,
+   "spread": 0
+  },
+  "m3": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 1980707,
+   "spread": 0
+  },
+  "m4": {
+   "runs": 6,
+   "distinct": 1,
+   "cycles": 547843,
+   "spread": 0
+  }
+ }
+}

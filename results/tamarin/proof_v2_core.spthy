@@ -1,0 +1,2880 @@
+theory PUFSFAD_v2
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: fe_gen/2, fe_rep/2, fst/1, h/1, pair/2, pk/1, sdec/2, senc/2,
+           sign/2, snd/1, true/0, verify/3
+equations:
+    fe_rep(fe_gen(s, r), r) = s,
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+rule (modulo E) Vendor:
+   [ Fr( ~v ) ]
+  --[ OneVendor( ) ]->
+   [ !VSk( ~v ), !VPk( pk(~v) ), Out( pk(~v) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) ServerKey:
+   [ Fr( ~s ) ]
+  --[ OneServer( ) ]->
+   [ !SSk( ~s ), !SPk( 'g'^~s ), Out( 'g'^~s ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Enroll:
+   [ Fr( ~id ), Fr( ~r ), Fr( ~d ) ]
+  --[ Enrolled( ~id ) ]->
+   [
+   !Silicon( ~id, ~r, ~d ), !Rec( ~id, fe_gen(~d, ~r), 'g'^~d ),
+   !DB( ~id, 'g'^~d ), Out( <~id, fe_gen(~d, ~r), 'g'^~d> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Release:
+   [ !VSk( v ), Fr( ~fw ), Fr( ~kf ) ]
+  --[ Released( ~fw ) ]->
+   [
+   !Rel( ~fw, ~kf, <'manifest', h(~fw)>, sign(<'manifest', h(~fw)>, v) ),
+   Out( senc(~fw, ~kf) )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) D1:
+   [ !Silicon( id, r, ~d ), !Rec( id, P, pkD ), !SPk( pkS ), Fr( ~e ) ]
+  --[ D_Start( id, 'g'^~e ) ]->
+   [
+   Out( <id, 'g'^~e, 
+         senc(<'m1', h(<'t1', id, pkD, pkS, 'g'^~e>)>, h(<'k1', pkS^~e, pkS^~d>))>
+   ),
+   D( id, ~d, ~e, h(<'t1', id, pkD, pkS, 'g'^~e>), h(<'k1', pkS^~e, pkS^~d>)
+   )
+   ]
+
+  /*
+  rule (modulo AC) D1:
+     [ !Silicon( id, r, ~d ), !Rec( id, P, pkD ), !SPk( pkS ), Fr( ~e ) ]
+    --[ D_Start( id, 'g'^~e ) ]->
+     [
+     Out( <id, 'g'^~e, 
+           senc(<'m1', h(<'t1', id, pkD, pkS, 'g'^~e>)>, h(<'k1', z, z.1>))>
+     ),
+     D( id, ~d, ~e, h(<'t1', id, pkD, pkS, 'g'^~e>), h(<'k1', z, z.1>) )
+     ]
+    variants (modulo AC)
+    1. ~d    = ~d.20
+       ~e    = ~e.21
+       pkS   = pkS.25
+       z     = pkS.25^~e.21
+       z.1   = pkS.25^~d.20
+    
+    2. ~d    = ~d.27
+       ~e    = ~e.28
+       pkS   = z.39^inv(~d.27)
+       z     = z.39^(~e.28*inv(~d.27))
+       z.1   = z.39
+    
+    3. ~d    = ~d.106
+       ~e    = ~e.107
+       pkS   = x.209^x.210
+       z     = x.209^(~e.107*x.210)
+       z.1   = x.209^(~d.106*x.210)
+    
+    4. ~d    = ~d.111
+       ~e    = ~e.112
+       pkS   = x.219^inv((~d.111*x.220))
+       z     = x.219^(~e.112*inv((~d.111*x.220)))
+       z.1   = x.219^inv(x.220)
+    
+    5. ~d    = ~d.111
+       ~e    = ~e.112
+       pkS   = x.219^(x.220*inv(~d.111))
+       z     = x.219^(~e.112*x.220*inv(~d.111))
+       z.1   = x.219^x.220
+    
+    6. ~d    = ~d.112
+       ~e    = ~e.113
+       pkS   = x.220^(x.221*inv((~d.112*x.222)))
+       z     = x.220^(~e.113*x.221*inv((~d.112*x.222)))
+       z.1   = x.220^(x.221*inv(x.222))
+    
+    7. pkS   = DH_neutral
+       z     = DH_neutral
+       z.1   = DH_neutral
+  */
+
+rule (modulo E) S1:
+   [
+   In( <id, X, 
+        senc(<'m1', h(<'t1', id, pkD, 'g'^~s, X>)>, h(<'k1', X^~s, pkD^~s>))>
+   ),
+   !DB( id, pkD ), !SSk( ~s ), !Rel( fw, kf, m, sig ), Fr( ~y )
+   ]
+  --[
+  Fresh( id, X ), S_AcceptReq( id, X ),
+  S_Sent( id, fw, h(<'k2', h(<'k1', X^~s, pkD^~s>), X^~y, pkD^~y>),
+          h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>)
+  ),
+  S_Run( id, h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>) )
+  ]->
+   [
+   Out( <'g'^~y, 
+         senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), m, sig, kf
+              >,
+              h(<'k2', h(<'k1', X^~s, pkD^~s>), X^~y, pkD^~y>))
+        >
+   ),
+   S( id, fw, h(<'k2', h(<'k1', X^~s, pkD^~s>), X^~y, pkD^~y>),
+      h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>)
+   )
+   ]
+
+  /*
+  rule (modulo AC) S1:
+     [
+     In( <id, X, 
+          senc(<'m1', h(<'t1', id, pkD, 'g'^~s, X>)>, h(<'k1', z, z.1>))>
+     ),
+     !DB( id, pkD ), !SSk( ~s ), !Rel( fw, kf, m, sig ), Fr( ~y )
+     ]
+    --[
+    Fresh( id, X ), S_AcceptReq( id, X ),
+    S_Sent( id, fw, h(<'k2', h(<'k1', z, z.1>), z.2, z.3>),
+            h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>)
+    ),
+    S_Run( id, h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>) )
+    ]->
+     [
+     Out( <'g'^~y, 
+           senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), m, sig, kf
+                >,
+                h(<'k2', h(<'k1', z, z.1>), z.2, z.3>))
+          >
+     ),
+     S( id, fw, h(<'k2', h(<'k1', z, z.1>), z.2, z.3>),
+        h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>)
+     )
+     ]
+    variants (modulo AC)
+     1. ~s    = ~s.25
+        ~y    = ~y.26
+        X     = X.27
+        pkD   = DH_neutral
+        z     = X.27^~s.25
+        z.1   = DH_neutral
+        z.2   = X.27^~y.26
+        z.3   = DH_neutral
+    
+     2. ~s    = ~s.30
+        ~y    = ~y.31
+        X     = X.32
+        pkD   = pkD.37
+        z     = X.32^~s.30
+        z.1   = pkD.37^~s.30
+        z.2   = X.32^~y.31
+        z.3   = pkD.37^~y.31
+    
+     3. ~s    = ~s.30
+        ~y    = ~y.31
+        X     = DH_neutral
+        pkD   = pkD.37
+        z     = DH_neutral
+        z.1   = pkD.37^~s.30
+        z.2   = DH_neutral
+        z.3   = pkD.37^~y.31
+    
+     4. ~s    = ~s.36
+        ~y    = ~y.37
+        X     = z.49^inv(~s.36)
+        pkD   = pkD.43
+        z     = z.49
+        z.1   = pkD.43^~s.36
+        z.2   = z.49^(~y.37*inv(~s.36))
+        z.3   = pkD.43^~y.37
+    
+     5. ~s    = ~s.36
+        ~y    = ~y.37
+        X     = z.49^inv(~s.36)
+        pkD   = DH_neutral
+        z     = z.49
+        z.1   = DH_neutral
+        z.2   = z.49^(~y.37*inv(~s.36))
+        z.3   = DH_neutral
+    
+     6. ~s    = ~s.37
+        ~y    = ~y.38
+        X     = X.39
+        pkD   = z.51^inv(~s.37)
+        z     = X.39^~s.37
+        z.1   = z.51
+        z.2   = X.39^~y.38
+        z.3   = z.51^(~y.38*inv(~s.37))
+    
+     7. ~s    = ~s.37
+        ~y    = ~y.38
+        X     = DH_neutral
+        pkD   = z.51^inv(~s.37)
+        z     = DH_neutral
+        z.1   = z.51
+        z.2   = DH_neutral
+        z.3   = z.51^(~y.38*inv(~s.37))
+    
+     8. ~s    = ~s.37
+        ~y    = ~y.38
+        X     = z.50^inv(~s.37)
+        pkD   = z.51^inv(~s.37)
+        z     = z.50
+        z.1   = z.51
+        z.2   = z.50^(~y.38*inv(~s.37))
+        z.3   = z.51^(~y.38*inv(~s.37))
+    
+     9. ~s    = ~s.340
+        ~y    = ~y.341
+        X     = X.342
+        pkD   = x.677^x.678
+        z     = X.342^~s.340
+        z.1   = x.677^(~s.340*x.678)
+        z.2   = X.342^~y.341
+        z.3   = x.677^(~y.341*x.678)
+    
+    10. ~s    = ~s.340
+        ~y    = ~y.341
+        X     = DH_neutral
+        pkD   = x.677^x.678
+        z     = DH_neutral
+        z.1   = x.677^(~s.340*x.678)
+        z.2   = DH_neutral
+        z.3   = x.677^(~y.341*x.678)
+    
+    11. ~s    = ~s.340
+        ~y    = ~y.341
+        X     = x.677^x.678
+        pkD   = pkD.347
+        z     = x.677^(~s.340*x.678)
+        z.1   = pkD.347^~s.340
+        z.2   = x.677^(~y.341*x.678)
+        z.3   = pkD.347^~y.341
+    
+    12. ~s    = ~s.340
+        ~y    = ~y.341
+        X     = x.677^x.678
+        pkD   = DH_neutral
+        z     = x.677^(~s.340*x.678)
+        z.1   = DH_neutral
+        z.2   = x.677^(~y.341*x.678)
+        z.3   = DH_neutral
+    
+    13. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^x.682
+        pkD   = z.356^inv(~s.342)
+        z     = x.681^(~s.342*x.682)
+        z.1   = z.356
+        z.2   = x.681^(~y.343*x.682)
+        z.3   = z.356^(~y.343*inv(~s.342))
+    
+    14. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^inv((~s.342*x.682))
+        pkD   = pkD.349
+        z     = x.681^inv(x.682)
+        z.1   = pkD.349^~s.342
+        z.2   = x.681^(~y.343*inv((~s.342*x.682)))
+        z.3   = pkD.349^~y.343
+    
+    15. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^inv((~s.342*x.682))
+        pkD   = DH_neutral
+        z     = x.681^inv(x.682)
+        z.1   = DH_neutral
+        z.2   = x.681^(~y.343*inv((~s.342*x.682)))
+        z.3   = DH_neutral
+    
+    16. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^inv((~s.342*x.682))
+        pkD   = z.356^inv(~s.342)
+        z     = x.681^inv(x.682)
+        z.1   = z.356
+        z.2   = x.681^(~y.343*inv((~s.342*x.682)))
+        z.3   = z.356^(~y.343*inv(~s.342))
+    
+    17. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^(x.682*inv(~s.342))
+        pkD   = pkD.349
+        z     = x.681^x.682
+        z.1   = pkD.349^~s.342
+        z.2   = x.681^(~y.343*x.682*inv(~s.342))
+        z.3   = pkD.349^~y.343
+    
+    18. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^(x.682*inv(~s.342))
+        pkD   = DH_neutral
+        z     = x.681^x.682
+        z.1   = DH_neutral
+        z.2   = x.681^(~y.343*x.682*inv(~s.342))
+        z.3   = DH_neutral
+    
+    19. ~s    = ~s.342
+        ~y    = ~y.343
+        X     = x.681^(x.682*inv(~s.342))
+        pkD   = z.356^inv(~s.342)
+        z     = x.681^x.682
+        z.1   = z.356
+        z.2   = x.681^(~y.343*x.682*inv(~s.342))
+        z.3   = z.356^(~y.343*inv(~s.342))
+    
+    20. ~s    = ~s.343
+        ~y    = ~y.344
+        X     = x.682^(x.683*inv((~s.343*x.684)))
+        pkD   = pkD.350
+        z     = x.682^(x.683*inv(x.684))
+        z.1   = pkD.350^~s.343
+        z.2   = x.682^(~y.344*x.683*inv((~s.343*x.684)))
+        z.3   = pkD.350^~y.344
+    
+    21. ~s    = ~s.343
+        ~y    = ~y.344
+        X     = x.682^(x.683*inv((~s.343*x.684)))
+        pkD   = DH_neutral
+        z     = x.682^(x.683*inv(x.684))
+        z.1   = DH_neutral
+        z.2   = x.682^(~y.344*x.683*inv((~s.343*x.684)))
+        z.3   = DH_neutral
+    
+    22. ~s    = ~s.343
+        ~y    = ~y.344
+        X     = x.682^(x.683*inv((~s.343*x.684)))
+        pkD   = z.357^inv(~s.343)
+        z     = x.682^(x.683*inv(x.684))
+        z.1   = z.357
+        z.2   = x.682^(~y.344*x.683*inv((~s.343*x.684)))
+        z.3   = z.357^(~y.344*inv(~s.343))
+    
+    23. ~s    = ~s.346
+        ~y    = ~y.347
+        X     = DH_neutral
+        pkD   = x.689^inv((~s.346*x.690))
+        z     = DH_neutral
+        z.1   = x.689^inv(x.690)
+        z.2   = DH_neutral
+        z.3   = x.689^(~y.347*inv((~s.346*x.690)))
+    
+    24. ~s    = ~s.346
+        ~y    = ~y.347
+        X     = DH_neutral
+        pkD   = x.689^(x.690*inv(~s.346))
+        z     = DH_neutral
+        z.1   = x.689^x.690
+        z.2   = DH_neutral
+        z.3   = x.689^(~y.347*x.690*inv(~s.346))
+    
+    25. ~s    = ~s.346
+        ~y    = ~y.347
+        X     = x.683^x.684
+        pkD   = x.689^x.690
+        z     = x.683^(~s.346*x.684)
+        z.1   = x.689^(~s.346*x.690)
+        z.2   = x.683^(~y.347*x.684)
+        z.3   = x.689^(~y.347*x.690)
+    
+    26. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = X.349
+        pkD   = x.691^inv((~s.347*x.692))
+        z     = X.349^~s.347
+        z.1   = x.691^inv(x.692)
+        z.2   = X.349^~y.348
+        z.3   = x.691^(~y.348*inv((~s.347*x.692)))
+    
+    27. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = X.349
+        pkD   = x.691^(x.692*inv(~s.347))
+        z     = X.349^~s.347
+        z.1   = x.691^x.692
+        z.2   = X.349^~y.348
+        z.3   = x.691^(~y.348*x.692*inv(~s.347))
+    
+    28. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = DH_neutral
+        pkD   = x.690^(x.691*inv((~s.347*x.692)))
+        z     = DH_neutral
+        z.1   = x.690^(x.691*inv(x.692))
+        z.2   = DH_neutral
+        z.3   = x.690^(~y.348*x.691*inv((~s.347*x.692)))
+    
+    29. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = z.360^inv(~s.347)
+        pkD   = x.691^x.692
+        z     = z.360
+        z.1   = x.691^(~s.347*x.692)
+        z.2   = z.360^(~y.348*inv(~s.347))
+        z.3   = x.691^(~y.348*x.692)
+    
+    30. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = z.360^inv(~s.347)
+        pkD   = x.691^inv((~s.347*x.692))
+        z     = z.360
+        z.1   = x.691^inv(x.692)
+        z.2   = z.360^(~y.348*inv(~s.347))
+        z.3   = x.691^(~y.348*inv((~s.347*x.692)))
+    
+    31. ~s    = ~s.347
+        ~y    = ~y.348
+        X     = z.360^inv(~s.347)
+        pkD   = x.691^(x.692*inv(~s.347))
+        z     = z.360
+        z.1   = x.691^x.692
+        z.2   = z.360^(~y.348*inv(~s.347))
+        z.3   = x.691^(~y.348*x.692*inv(~s.347))
+    
+    32. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = X.350
+        pkD   = x.692^(x.693*inv((~s.348*x.694)))
+        z     = X.350^~s.348
+        z.1   = x.692^(x.693*inv(x.694))
+        z.2   = X.350^~y.349
+        z.3   = x.692^(~y.349*x.693*inv((~s.348*x.694)))
+    
+    33. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = z.361^inv(~s.348)
+        pkD   = x.692^(x.693*inv((~s.348*x.694)))
+        z     = z.361
+        z.1   = x.692^(x.693*inv(x.694))
+        z.2   = z.361^(~y.349*inv(~s.348))
+        z.3   = x.692^(~y.349*x.693*inv((~s.348*x.694)))
+    
+    34. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^x.688
+        pkD   = x.693^inv((~s.348*x.694))
+        z     = x.687^(~s.348*x.688)
+        z.1   = x.693^inv(x.694)
+        z.2   = x.687^(~y.349*x.688)
+        z.3   = x.693^(~y.349*inv((~s.348*x.694)))
+    
+    35. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^x.688
+        pkD   = x.693^(x.694*inv(~s.348))
+        z     = x.687^(~s.348*x.688)
+        z.1   = x.693^x.694
+        z.2   = x.687^(~y.349*x.688)
+        z.3   = x.693^(~y.349*x.694*inv(~s.348))
+    
+    36. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^inv((~s.348*x.688))
+        pkD   = x.693^x.694
+        z     = x.687^inv(x.688)
+        z.1   = x.693^(~s.348*x.694)
+        z.2   = x.687^(~y.349*inv((~s.348*x.688)))
+        z.3   = x.693^(~y.349*x.694)
+    
+    37. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^inv((~s.348*x.688))
+        pkD   = x.693^inv((~s.348*x.694))
+        z     = x.687^inv(x.688)
+        z.1   = x.693^inv(x.694)
+        z.2   = x.687^(~y.349*inv((~s.348*x.688)))
+        z.3   = x.693^(~y.349*inv((~s.348*x.694)))
+    
+    38. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^inv((~s.348*x.688))
+        pkD   = x.693^(x.694*inv(~s.348))
+        z     = x.687^inv(x.688)
+        z.1   = x.693^x.694
+        z.2   = x.687^(~y.349*inv((~s.348*x.688)))
+        z.3   = x.693^(~y.349*x.694*inv(~s.348))
+    
+    39. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^(x.688*inv(~s.348))
+        pkD   = x.693^x.694
+        z     = x.687^x.688
+        z.1   = x.693^(~s.348*x.694)
+        z.2   = x.687^(~y.349*x.688*inv(~s.348))
+        z.3   = x.693^(~y.349*x.694)
+    
+    40. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^(x.688*inv(~s.348))
+        pkD   = x.693^inv((~s.348*x.694))
+        z     = x.687^x.688
+        z.1   = x.693^inv(x.694)
+        z.2   = x.687^(~y.349*x.688*inv(~s.348))
+        z.3   = x.693^(~y.349*inv((~s.348*x.694)))
+    
+    41. ~s    = ~s.348
+        ~y    = ~y.349
+        X     = x.687^(x.688*inv(~s.348))
+        pkD   = x.693^(x.694*inv(~s.348))
+        z     = x.687^x.688
+        z.1   = x.693^x.694
+        z.2   = x.687^(~y.349*x.688*inv(~s.348))
+        z.3   = x.693^(~y.349*x.694*inv(~s.348))
+    
+    42. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^x.689
+        pkD   = x.694^(x.695*inv((~s.349*x.696)))
+        z     = x.688^(~s.349*x.689)
+        z.1   = x.694^(x.695*inv(x.696))
+        z.2   = x.688^(~y.350*x.689)
+        z.3   = x.694^(~y.350*x.695*inv((~s.349*x.696)))
+    
+    43. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^inv((~s.349*x.689))
+        pkD   = x.694^(x.695*inv((~s.349*x.696)))
+        z     = x.688^inv(x.689)
+        z.1   = x.694^(x.695*inv(x.696))
+        z.2   = x.688^(~y.350*inv((~s.349*x.689)))
+        z.3   = x.694^(~y.350*x.695*inv((~s.349*x.696)))
+    
+    44. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^(x.689*inv(~s.349))
+        pkD   = x.694^(x.695*inv((~s.349*x.696)))
+        z     = x.688^x.689
+        z.1   = x.694^(x.695*inv(x.696))
+        z.2   = x.688^(~y.350*x.689*inv(~s.349))
+        z.3   = x.694^(~y.350*x.695*inv((~s.349*x.696)))
+    
+    45. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^(x.689*inv((~s.349*x.690)))
+        pkD   = x.695^x.696
+        z     = x.688^(x.689*inv(x.690))
+        z.1   = x.695^(~s.349*x.696)
+        z.2   = x.688^(~y.350*x.689*inv((~s.349*x.690)))
+        z.3   = x.695^(~y.350*x.696)
+    
+    46. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^(x.689*inv((~s.349*x.690)))
+        pkD   = x.695^inv((~s.349*x.696))
+        z     = x.688^(x.689*inv(x.690))
+        z.1   = x.695^inv(x.696)
+        z.2   = x.688^(~y.350*x.689*inv((~s.349*x.690)))
+        z.3   = x.695^(~y.350*inv((~s.349*x.696)))
+    
+    47. ~s    = ~s.349
+        ~y    = ~y.350
+        X     = x.688^(x.689*inv((~s.349*x.690)))
+        pkD   = x.695^(x.696*inv(~s.349))
+        z     = x.688^(x.689*inv(x.690))
+        z.1   = x.695^x.696
+        z.2   = x.688^(~y.350*x.689*inv((~s.349*x.690)))
+        z.3   = x.695^(~y.350*x.696*inv(~s.349))
+    
+    48. ~s    = ~s.350
+        ~y    = ~y.351
+        X     = x.689^(x.690*inv((~s.350*x.691)))
+        pkD   = x.696^(x.697*inv((~s.350*x.698)))
+        z     = x.689^(x.690*inv(x.691))
+        z.1   = x.696^(x.697*inv(x.698))
+        z.2   = x.689^(~y.351*x.690*inv((~s.350*x.691)))
+        z.3   = x.696^(~y.351*x.697*inv((~s.350*x.698)))
+    
+    49. X     = DH_neutral
+        pkD   = DH_neutral
+        z     = DH_neutral
+        z.1   = DH_neutral
+        z.2   = DH_neutral
+        z.3   = DH_neutral
+  */
+
+rule (modulo E) D2:
+   [
+   D( id, ~d, ~e, t1, k1 ),
+   In( <Y, 
+        senc(<'m2', h(<'t2', t1, Y>), <'manifest', h(fw)>, sig, kf>,
+             h(<'k2', k1, Y^~e, Y^~d>))
+       >
+   ),
+   In( senc(fw, kf) ), !VPk( pkV ), !Silicon( id, r, ~d ), Fr( ~d2 )
+   ]
+  --[
+  Eq( verify(sig, <'manifest', h(fw)>, pkV), true ),
+  D_Installed( id, fw, h(<'k2', k1, Y^~e, Y^~d>), h(<'t2', t1, Y>) ),
+  D_Rotate( id, 'g'^~d2 ), D_NewSecret( id, ~d2 )
+  ]->
+   [
+   Out( fe_gen(~d2, r) ),
+   Out( senc(<'m3', h(<'t2', t1, Y>), 'installed', 'g'^~d2>,
+             h(<'k3', h(<'k2', k1, Y^~e, Y^~d>)>))
+   )
+   ]
+
+  /*
+  rule (modulo AC) D2:
+     [
+     D( id, ~d, ~e, t1, k1 ),
+     In( <Y, 
+          senc(<'m2', h(<'t2', t1, Y>), <'manifest', h(fw)>, sig, kf>,
+               h(<'k2', k1, z, z.1>))
+         >
+     ),
+     In( senc(fw, kf) ), !VPk( pkV ), !Silicon( id, r, ~d ), Fr( ~d2 )
+     ]
+    --[
+    Eq( z.2, true ),
+    D_Installed( id, fw, h(<'k2', k1, z, z.1>), h(<'t2', t1, Y>) ),
+    D_Rotate( id, 'g'^~d2 ), D_NewSecret( id, ~d2 )
+    ]->
+     [
+     Out( fe_gen(~d2, r) ),
+     Out( senc(<'m3', h(<'t2', t1, Y>), 'installed', 'g'^~d2>,
+               h(<'k3', h(<'k2', k1, z, z.1>)>))
+     )
+     ]
+    variants (modulo AC)
+     1. ~d    = ~d.35
+        ~e    = ~e.37
+        Y     = Y.38
+        fw    = fw.39
+        pkV   = pkV.43
+        sig   = sig.45
+        z     = Y.38^~e.37
+        z.1   = Y.38^~d.35
+        z.2   = verify(sig.45, <'manifest', h(fw.39)>, pkV.43)
+    
+     2. ~d    = ~d.41
+        ~e    = ~d.41
+        Y     = z.57^inv(~d.41)
+        fw    = fw.45
+        pkV   = pkV.49
+        sig   = sig.51
+        z     = z.57
+        z.1   = z.57
+        z.2   = verify(sig.51, <'manifest', h(fw.45)>, pkV.49)
+    
+     3. ~d    = ~d.41
+        ~e    = ~e.43
+        Y     = z.57^inv(~e.43)
+        fw    = fw.45
+        pkV   = pkV.49
+        sig   = sig.51
+        z     = z.57
+        z.1   = z.57^(~d.41*inv(~e.43))
+        z.2   = verify(sig.51, <'manifest', h(fw.45)>, pkV.49)
+    
+     4. ~d    = ~d.42
+        ~e    = ~e.44
+        Y     = z.59^inv(~d.42)
+        fw    = fw.46
+        pkV   = pkV.50
+        sig   = sig.52
+        z     = z.59^(~e.44*inv(~d.42))
+        z.1   = z.59
+        z.2   = verify(sig.52, <'manifest', h(fw.46)>, pkV.50)
+    
+     5. ~d    = ~d.272
+        ~e    = ~e.274
+        Y     = x.541^x.542
+        fw    = fw.276
+        pkV   = pkV.280
+        sig   = sig.282
+        z     = x.541^(~e.274*x.542)
+        z.1   = x.541^(~d.272*x.542)
+        z.2   = verify(sig.282, <'manifest', h(fw.276)>, pkV.280)
+    
+     6. ~d    = ~d.273
+        ~e    = ~e.275
+        Y     = x.543^inv((~e.275*x.544))
+        fw    = fw.277
+        pkV   = pkV.281
+        sig   = sig.283
+        z     = x.543^inv(x.544)
+        z.1   = x.543^(~d.273*inv((~e.275*x.544)))
+        z.2   = verify(sig.283, <'manifest', h(fw.277)>, pkV.281)
+    
+     7. ~d    = ~d.273
+        ~e    = ~e.275
+        Y     = x.543^(x.544*inv(~e.275))
+        fw    = fw.277
+        pkV   = pkV.281
+        sig   = sig.283
+        z     = x.543^x.544
+        z.1   = x.543^(~d.273*x.544*inv(~e.275))
+        z.2   = verify(sig.283, <'manifest', h(fw.277)>, pkV.281)
+    
+     8. ~d    = ~d.274
+        ~e    = ~d.274
+        Y     = x.545^inv((~d.274*x.546))
+        fw    = fw.278
+        pkV   = pkV.282
+        sig   = sig.284
+        z     = x.545^inv(x.546)
+        z.1   = x.545^inv(x.546)
+        z.2   = verify(sig.284, <'manifest', h(fw.278)>, pkV.282)
+    
+     9. ~d    = ~d.274
+        ~e    = ~d.274
+        Y     = x.545^(x.546*inv(~d.274))
+        fw    = fw.278
+        pkV   = pkV.282
+        sig   = sig.284
+        z     = x.545^x.546
+        z.1   = x.545^x.546
+        z.2   = verify(sig.284, <'manifest', h(fw.278)>, pkV.282)
+    
+    10. ~d    = ~d.274
+        ~e    = ~e.276
+        Y     = x.544^(x.545*inv((~e.276*x.546)))
+        fw    = fw.278
+        pkV   = pkV.282
+        sig   = sig.284
+        z     = x.544^(x.545*inv(x.546))
+        z.1   = x.544^(~d.274*x.545*inv((~e.276*x.546)))
+        z.2   = verify(sig.284, <'manifest', h(fw.278)>, pkV.282)
+    
+    11. ~d    = ~d.274
+        ~e    = ~e.276
+        Y     = x.546^inv((~d.274*~e.276))
+        fw    = fw.278
+        pkV   = pkV.282
+        sig   = sig.284
+        z     = x.546^inv(~d.274)
+        z.1   = x.546^inv(~e.276)
+        z.2   = verify(sig.284, <'manifest', h(fw.278)>, pkV.282)
+    
+    12. ~d    = ~d.275
+        ~e    = ~d.275
+        Y     = x.546^(x.547*inv((~d.275*x.548)))
+        fw    = fw.279
+        pkV   = pkV.283
+        sig   = sig.285
+        z     = x.546^(x.547*inv(x.548))
+        z.1   = x.546^(x.547*inv(x.548))
+        z.2   = verify(sig.285, <'manifest', h(fw.279)>, pkV.283)
+    
+    13. ~d    = ~d.275
+        ~e    = ~e.277
+        Y     = Y.278
+        fw    = fw.279
+        pkV   = pk(x.548)
+        sig   = sign(<'manifest', h(fw.279)>, x.548)
+        z     = Y.278^~e.277
+        z.1   = Y.278^~d.275
+        z.2   = true
+    
+    14. ~d    = ~d.275
+        ~e    = ~e.277
+        Y     = x.547^inv((~d.275*~e.277*x.548))
+        fw    = fw.279
+        pkV   = pkV.283
+        sig   = sig.285
+        z     = x.547^inv((~d.275*x.548))
+        z.1   = x.547^inv((~e.277*x.548))
+        z.2   = verify(sig.285, <'manifest', h(fw.279)>, pkV.283)
+    
+    15. ~d    = ~d.275
+        ~e    = ~e.277
+        Y     = x.547^inv((~d.275*x.548))
+        fw    = fw.279
+        pkV   = pkV.283
+        sig   = sig.285
+        z     = x.547^(~e.277*inv((~d.275*x.548)))
+        z.1   = x.547^inv(x.548)
+        z.2   = verify(sig.285, <'manifest', h(fw.279)>, pkV.283)
+    
+    16. ~d    = ~d.275
+        ~e    = ~e.277
+        Y     = x.547^(x.548*inv(~d.275))
+        fw    = fw.279
+        pkV   = pkV.283
+        sig   = sig.285
+        z     = x.547^(~e.277*x.548*inv(~d.275))
+        z.1   = x.547^x.548
+        z.2   = verify(sig.285, <'manifest', h(fw.279)>, pkV.283)
+    
+    17. ~d    = ~d.275
+        ~e    = ~e.277
+        Y     = x.547^(x.548*inv((~d.275*~e.277)))
+        fw    = fw.279
+        pkV   = pkV.283
+        sig   = sig.285
+        z     = x.547^(x.548*inv(~d.275))
+        z.1   = x.547^(x.548*inv(~e.277))
+        z.2   = verify(sig.285, <'manifest', h(fw.279)>, pkV.283)
+    
+    18. ~d    = ~d.276
+        ~e    = ~e.278
+        Y     = x.548^(x.549*inv((~d.276*~e.278*x.550)))
+        fw    = fw.280
+        pkV   = pkV.284
+        sig   = sig.286
+        z     = x.548^(x.549*inv((~d.276*x.550)))
+        z.1   = x.548^(x.549*inv((~e.278*x.550)))
+        z.2   = verify(sig.286, <'manifest', h(fw.280)>, pkV.284)
+    
+    19. ~d    = ~d.276
+        ~e    = ~e.278
+        Y     = x.548^(x.549*inv((~d.276*x.550)))
+        fw    = fw.280
+        pkV   = pkV.284
+        sig   = sig.286
+        z     = x.548^(~e.278*x.549*inv((~d.276*x.550)))
+        z.1   = x.548^(x.549*inv(x.550))
+        z.2   = verify(sig.286, <'manifest', h(fw.280)>, pkV.284)
+    
+    20. ~d    = ~d.277
+        ~e    = ~e.279
+        Y     = z.293^inv(~e.279)
+        fw    = fw.281
+        pkV   = pk(x.552)
+        sig   = sign(<'manifest', h(fw.281)>, x.552)
+        z     = z.293
+        z.1   = z.293^(~d.277*inv(~e.279))
+        z.2   = true
+    
+    21. ~d    = ~d.277
+        ~e    = ~e.279
+        Y     = x.546^x.547
+        fw    = fw.281
+        pkV   = pk(x.552)
+        sig   = sign(<'manifest', h(fw.281)>, x.552)
+        z     = x.546^(~e.279*x.547)
+        z.1   = x.546^(~d.277*x.547)
+        z.2   = true
+    
+    22. ~d    = ~d.278
+        ~e    = ~d.278
+        Y     = z.294^inv(~d.278)
+        fw    = fw.282
+        pkV   = pk(x.554)
+        sig   = sign(<'manifest', h(fw.282)>, x.554)
+        z     = z.294
+        z.1   = z.294
+        z.2   = true
+    
+    23. ~d    = ~d.278
+        ~e    = ~e.280
+        Y     = x.548^inv((~e.280*x.549))
+        fw    = fw.282
+        pkV   = pk(x.554)
+        sig   = sign(<'manifest', h(fw.282)>, x.554)
+        z     = x.548^inv(x.549)
+        z.1   = x.548^(~d.278*inv((~e.280*x.549)))
+        z.2   = true
+    
+    24. ~d    = ~d.278
+        ~e    = ~e.280
+        Y     = x.548^(x.549*inv(~e.280))
+        fw    = fw.282
+        pkV   = pk(x.554)
+        sig   = sign(<'manifest', h(fw.282)>, x.554)
+        z     = x.548^x.549
+        z.1   = x.548^(~d.278*x.549*inv(~e.280))
+        z.2   = true
+    
+    25. ~d    = ~d.279
+        ~e    = ~d.279
+        Y     = x.550^inv((~d.279*x.551))
+        fw    = fw.283
+        pkV   = pk(x.556)
+        sig   = sign(<'manifest', h(fw.283)>, x.556)
+        z     = x.550^inv(x.551)
+        z.1   = x.550^inv(x.551)
+        z.2   = true
+    
+    26. ~d    = ~d.279
+        ~e    = ~d.279
+        Y     = x.550^(x.551*inv(~d.279))
+        fw    = fw.283
+        pkV   = pk(x.556)
+        sig   = sign(<'manifest', h(fw.283)>, x.556)
+        z     = x.550^x.551
+        z.1   = x.550^x.551
+        z.2   = true
+    
+    27. ~d    = ~d.279
+        ~e    = ~e.281
+        Y     = z.296^inv(~d.279)
+        fw    = fw.283
+        pkV   = pk(x.556)
+        sig   = sign(<'manifest', h(fw.283)>, x.556)
+        z     = z.296^(~e.281*inv(~d.279))
+        z.1   = z.296
+        z.2   = true
+    
+    28. ~d    = ~d.279
+        ~e    = ~e.281
+        Y     = x.549^(x.550*inv((~e.281*x.551)))
+        fw    = fw.283
+        pkV   = pk(x.556)
+        sig   = sign(<'manifest', h(fw.283)>, x.556)
+        z     = x.549^(x.550*inv(x.551))
+        z.1   = x.549^(~d.279*x.550*inv((~e.281*x.551)))
+        z.2   = true
+    
+    29. ~d    = ~d.279
+        ~e    = ~e.281
+        Y     = x.551^inv((~d.279*~e.281))
+        fw    = fw.283
+        pkV   = pk(x.556)
+        sig   = sign(<'manifest', h(fw.283)>, x.556)
+        z     = x.551^inv(~d.279)
+        z.1   = x.551^inv(~e.281)
+        z.2   = true
+    
+    30. ~d    = ~d.280
+        ~e    = ~d.280
+        Y     = x.551^(x.552*inv((~d.280*x.553)))
+        fw    = fw.284
+        pkV   = pk(x.558)
+        sig   = sign(<'manifest', h(fw.284)>, x.558)
+        z     = x.551^(x.552*inv(x.553))
+        z.1   = x.551^(x.552*inv(x.553))
+        z.2   = true
+    
+    31. ~d    = ~d.280
+        ~e    = ~e.282
+        Y     = x.552^inv((~d.280*~e.282*x.553))
+        fw    = fw.284
+        pkV   = pk(x.558)
+        sig   = sign(<'manifest', h(fw.284)>, x.558)
+        z     = x.552^inv((~d.280*x.553))
+        z.1   = x.552^inv((~e.282*x.553))
+        z.2   = true
+    
+    32. ~d    = ~d.280
+        ~e    = ~e.282
+        Y     = x.552^inv((~d.280*x.553))
+        fw    = fw.284
+        pkV   = pk(x.558)
+        sig   = sign(<'manifest', h(fw.284)>, x.558)
+        z     = x.552^(~e.282*inv((~d.280*x.553)))
+        z.1   = x.552^inv(x.553)
+        z.2   = true
+    
+    33. ~d    = ~d.280
+        ~e    = ~e.282
+        Y     = x.552^(x.553*inv(~d.280))
+        fw    = fw.284
+        pkV   = pk(x.558)
+        sig   = sign(<'manifest', h(fw.284)>, x.558)
+        z     = x.552^(~e.282*x.553*inv(~d.280))
+        z.1   = x.552^x.553
+        z.2   = true
+    
+    34. ~d    = ~d.280
+        ~e    = ~e.282
+        Y     = x.552^(x.553*inv((~d.280*~e.282)))
+        fw    = fw.284
+        pkV   = pk(x.558)
+        sig   = sign(<'manifest', h(fw.284)>, x.558)
+        z     = x.552^(x.553*inv(~d.280))
+        z.1   = x.552^(x.553*inv(~e.282))
+        z.2   = true
+    
+    35. ~d    = ~d.281
+        ~e    = ~e.283
+        Y     = x.553^(x.554*inv((~d.281*~e.283*x.555)))
+        fw    = fw.285
+        pkV   = pk(x.560)
+        sig   = sign(<'manifest', h(fw.285)>, x.560)
+        z     = x.553^(x.554*inv((~d.281*x.555)))
+        z.1   = x.553^(x.554*inv((~e.283*x.555)))
+        z.2   = true
+    
+    36. ~d    = ~d.281
+        ~e    = ~e.283
+        Y     = x.553^(x.554*inv((~d.281*x.555)))
+        fw    = fw.285
+        pkV   = pk(x.560)
+        sig   = sign(<'manifest', h(fw.285)>, x.560)
+        z     = x.553^(~e.283*x.554*inv((~d.281*x.555)))
+        z.1   = x.553^(x.554*inv(x.555))
+        z.2   = true
+    
+    37. Y     = DH_neutral
+        fw    = fw.31
+        pkV   = pkV.35
+        sig   = sig.37
+        z     = DH_neutral
+        z.1   = DH_neutral
+        z.2   = verify(sig.37, <'manifest', h(fw.31)>, pkV.35)
+    
+    38. Y     = DH_neutral
+        fw    = fw.247
+        pkV   = pk(x.488)
+        sig   = sign(<'manifest', h(fw.247)>, x.488)
+        z     = DH_neutral
+        z.1   = DH_neutral
+        z.2   = true
+  */
+
+rule (modulo E) S2:
+   [
+   S( id, fw, k2, t2 ),
+   In( senc(<'m3', t2, 'installed', pk2>, h(<'k3', k2>)) )
+   ]
+  --[ S_Confirmed( id, fw, k2, t2 ), S_Rotate( id, pk2 ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Silicon:
+   [ !Silicon( id, r, d ) ] --[ RevSilicon( id ) ]-> [ Out( r ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Server:
+   [ !SSk( s ) ] --[ RevServer( ) ]-> [ Out( s ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Vendor:
+   [ !VSk( v ) ] --[ RevVendor( ) ]-> [ Out( v ) ]
+
+  /* has exactly the trivial AC variant */
+
+restriction eq:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction one_vendor:
+  "∀ #i #j. ((OneVendor( ) @ #i) ∧ (OneVendor( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((OneVendor( ) @ #i) ∧ (OneVendor( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction one_server:
+  "∀ #i #j. ((OneServer( ) @ #i) ∧ (OneServer( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((OneServer( ) @ #i) ∧ (OneServer( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction request_cache:
+  "∀ id X #i #j.
+    ((Fresh( id, X ) @ #i) ∧ (Fresh( id, X ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ id X #i #j.
+    ((Fresh( id, X ) @ #i) ∧ (Fresh( id, X ) @ #j)) ⇒ (#i = #j)"
+  */
+
+lemma executable:
+  exists-trace
+  "∃ id fw k t #i.
+    (((S_Confirmed( id, fw, k, t ) @ #i) ∧
+      (¬(∃ x #j. RevSilicon( x ) @ #j))) ∧
+     (¬(∃ #j. RevServer( ) @ #j))) ∧
+    (¬(∃ #j. RevVendor( ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ id fw k t #i.
+  (S_Confirmed( id, fw, k, t ) @ #i)
+ ∧
+  (∀ x #j. (RevSilicon( x ) @ #j) ⇒ ⊥) ∧
+  (∀ #j. (RevServer( ) @ #j) ⇒ ⊥) ∧
+  (∀ #j. (RevVendor( ) @ #j) ⇒ ⊥)"
+*/
+simplify
+solve( S( id, fw, k, t ) ▶₀ #i )
+  case S1
+  solve( !KU( senc(<'m3', 
+                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>), 'installed', pk2>,
+                   h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
+         ) @ #vk )
+    case D2
+    solve( !KU( senc(<'m2', 
+                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
+                      <'manifest', h(fw.1)>, sign(<'manifest', h(fw.1)>, ~v), kf.1>,
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
+           ) @ #vk.8 )
+      case S1
+      solve( !KU( ~id ) @ #vk.3 )
+        case D1
+        solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>)>,
+                         h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>))
+               ) @ #vk.7 )
+          case D1
+          solve( !KU( 'g'^~y ) @ #vk.8 )
+            case S1
+            solve( !KU( senc(~fw, ~kf) ) @ #vk.9 )
+              case Release
+              solve( !KU( 'g'^~e ) @ #vk.9 )
+                case D1
+                SOLVED // trace found
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma request_authentication:
+  all-traces
+  "∀ id X #i.
+    (S_AcceptReq( id, X ) @ #i) ⇒
+    (((∃ #j. (D_Start( id, X ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. (RevSilicon( id ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. (RevServer( ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id X #i.
+  (S_AcceptReq( id, X ) @ #i)
+ ∧
+  (∀ #j. (D_Start( id, X ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (RevServer( ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( !DB( id, pkD ) ▶₁ #i )
+  case Enroll
+  solve( !SSk( ~s ) ▶₂ #i )
+    case ServerKey
+    solve( !Rel( fw, kf, m, sig ) ▶₃ #i )
+      case Release
+      solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>)>,
+                       h(<'k1', z, 'g'^(~d*~s)>))
+             ) @ #vk.4 )
+        case D1
+        by contradiction /* from formulas */
+      next
+        case c_senc
+        solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.6 )
+          case c_h
+          solve( !KU( 'g'^(~d*~s) ) @ #vk.13 )
+            case Enroll
+            solve( !KU( ~s ) @ #vk.14 )
+              case Reveal_Server
+              by contradiction /* from formulas */
+            qed
+          next
+            case ServerKey
+            solve( !KU( ~d ) @ #vk.14 )
+              case Enroll
+              solve( !KU( ~r ) @ #vk.15 )
+                case Reveal_Silicon
+                by contradiction /* from formulas */
+              qed
+            qed
+          next
+            case c_exp
+            solve( !KU( ~d ) @ #vk.16 )
+              case Enroll
+              solve( !KU( ~s ) @ #vk.17 )
+                case Reveal_Server
+                by contradiction /* from formulas */
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma forward_secrecy_device:
+  all-traces
+  "∀ id fw k t #i #j.
+    ((D_Installed( id, fw, k, t ) @ #i) ∧ (K( k ) @ #j)) ⇒
+    (∃ #r. (RevServer( ) @ #r) ∧ (#r < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw k t #i #j.
+  (D_Installed( id, fw, k, t ) @ #i) ∧ (K( k ) @ #j)
+ ∧
+  ∀ #r. (RevServer( ) @ #r) ⇒ ¬(#r < #i)"
+*/
+simplify
+solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
+  case D1
+  solve( !VPk( pk(x) ) ▶₃ #i )
+    case Vendor
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
+      case Enroll
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
+        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                       'g'^(~d*~y)>)
+               ) @ #vk.4 )
+          case c_h
+          solve( !KU( 'g'^(~e*~y) ) @ #vk.15 )
+            case D1
+            by solve( !KU( ~y ) @ #vk.17 )
+          next
+            case S1
+            by solve( !KU( ~e ) @ #vk.17 )
+          next
+            case c_exp
+            by solve( !KU( ~e ) @ #vk.19 )
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
+          solve( !KU( senc(~fw, kf) ) @ #vk.4 )
+            case Release
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.6 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                     ) @ #vk.11 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.34 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.34 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.36 )
+                qed
+              next
+                case c_h
+                solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                 h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                       ) @ #vk.21 )
+                  case D1
+                  solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                 'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~e.1) ) @ #vk.37 )
+                      case D1
+                      by solve( !KU( ~y ) @ #vk.39 )
+                    next
+                      case S1
+                      by solve( !KU( ~e.1 ) @ #vk.39 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.41 )
+                    qed
+                  qed
+                next
+                  case c_senc
+                  solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~d.1) ) @ #vk.41 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.42 )
+                    next
+                      case S1
+                      solve( !KU( ~d.1 ) @ #vk.42 )
+                        case Enroll
+                        solve( !KU( ~r.1 ) @ #vk.43 )
+                          case Reveal_Silicon
+                          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.33 )
+                            case c_h
+                            solve( !KU( 'g'^(~e*~s) ) @ #vk.47 )
+                              case D1
+                              solve( !KU( ~s ) @ #vk.49 )
+                                case Reveal_Server
+                                by contradiction /* from formulas */
+                              qed
+                            next
+                              case ServerKey
+                              by solve( !KU( ~e ) @ #vk.49 )
+                            next
+                              case c_exp
+                              by solve( !KU( ~e ) @ #vk.51 )
+                            qed
+                          qed
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_senc
+            solve( !KU( ~fw ) @ #vk.22 )
+              case Release
+              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                     ) @ #vk.8 )
+                case c_h
+                solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                       ) @ #vk.12 )
+                  case D2
+                  by contradiction /* cyclic */
+                next
+                  case S1
+                  solve( !KU( 'g'^(~e*~y) ) @ #vk.29 )
+                    case D1
+                    by solve( !KU( ~y ) @ #vk.36 )
+                  next
+                    case S1
+                    by solve( !KU( ~e ) @ #vk.36 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.38 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                   h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                         ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                   'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                           ) @ #vk.24 )
+                      case c_h
+                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.39 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.41 )
+                      next
+                        case S1
+                        by solve( !KU( ~e.1 ) @ #vk.41 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~y ) @ #vk.43 )
+                      qed
+                    qed
+                  next
+                    case c_senc
+                    solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                           ) @ #vk.24 )
+                      case c_h
+                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.43 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        solve( !KU( ~d.1 ) @ #vk.44 )
+                          case Enroll
+                          solve( !KU( ~r.1 ) @ #vk.45 )
+                            case Reveal_Silicon
+                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.35 )
+                              case c_h
+                              solve( !KU( 'g'^(~e*~s) ) @ #vk.49 )
+                                case D1
+                                solve( !KU( ~s ) @ #vk.51 )
+                                  case Reveal_Server
+                                  by contradiction /* from formulas */
+                                qed
+                              next
+                                case ServerKey
+                                by solve( !KU( ~e ) @ #vk.51 )
+                              next
+                                case c_exp
+                                by solve( !KU( ~e ) @ #vk.53 )
+                              qed
+                            qed
+                          qed
+                        qed
+                      next
+                        case c_exp
+                        by solve( !KU( ~y ) @ #vk.46 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.7 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                     ) @ #vk.12 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.29 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.29 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.31 )
+                qed
+              next
+                case c_h
+                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.31 )
+                    case D1
+                    solve( !KU( ~s ) @ #vk.33 )
+                      case Reveal_Server
+                      by contradiction /* from formulas */
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.33 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.35 )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma forward_secrecy_server:
+  all-traces
+  "∀ id fw k t #i #j.
+    ((S_Confirmed( id, fw, k, t ) @ #i) ∧ (K( k ) @ #j)) ⇒
+    (∃ #r. (RevSilicon( id ) @ #r) ∧ (#r < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw k t #i #j.
+  (S_Confirmed( id, fw, k, t ) @ #i) ∧ (K( k ) @ #j)
+ ∧
+  ∀ #r. (RevSilicon( id ) @ #r) ⇒ ¬(#r < #i)"
+*/
+simplify
+solve( S( id, fw, k, t ) ▶₀ #i )
+  case S1
+  solve( !KU( senc(<'m3', 
+                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>), 'installed', pk2>,
+                   h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
+         ) @ #vk )
+    case D2
+    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                   'g'^(~d*~y)>)
+           ) @ #vk.1 )
+      case c_h
+      solve( !KU( 'g'^(~e*~y) ) @ #vk.16 )
+        case D1
+        by solve( !KU( ~y ) @ #vk.18 )
+      next
+        case S1
+        by solve( !KU( ~e ) @ #vk.18 )
+      next
+        case c_exp
+        by solve( !KU( ~e ) @ #vk.20 )
+      qed
+    qed
+  next
+    case c_senc
+    solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>)>,
+                     h(<'k1', z, 'g'^(~d*~s)>))
+           ) @ #vk.6 )
+      case D1
+      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                     'g'^(~d*~y)>)
+             ) @ #vk.2 )
+        case c_h
+        solve( !KU( 'g'^(~e*~y) ) @ #vk.20 )
+          case D1
+          by solve( !KU( ~y ) @ #vk.22 )
+        next
+          case S1
+          by solve( !KU( ~e ) @ #vk.22 )
+        next
+          case c_exp
+          by solve( !KU( ~e ) @ #vk.24 )
+        qed
+      qed
+    next
+      case c_senc
+      solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+             ) @ #vk.2 )
+        case c_h
+        solve( !KU( 'g'^(~d*~y) ) @ #vk.24 )
+          case Enroll
+          by solve( !KU( ~y ) @ #vk.25 )
+        next
+          case S1
+          solve( !KU( ~d ) @ #vk.25 )
+            case Enroll
+            solve( !KU( ~r ) @ #vk.26 )
+              case Reveal_Silicon
+              solve( !KU( h(<'k3', 
+                             h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>)
+                     ) @ #vk.13 )
+                case c_h
+                by contradiction /* cyclic */
+              qed
+            qed
+          qed
+        next
+          case c_exp
+          solve( !KU( ~d ) @ #vk.27 )
+            case Enroll
+            by solve( !KU( ~y ) @ #vk.28 )
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma firmware_confidentiality:
+  all-traces
+  "∀ fw #i #j.
+    ((Released( fw ) @ #i) ∧ (K( fw ) @ #j)) ⇒
+    ((∃ id k t #s #r.
+       ((S_Sent( id, fw, k, t ) @ #s) ∧ (RevSilicon( id ) @ #r)) ∧ (#r < #s)) ∨
+     (∃ id k t #s #r #q.
+       (((S_Sent( id, fw, k, t ) @ #s) ∧ (RevSilicon( id ) @ #r)) ∧
+        (RevServer( ) @ #q)) ∧
+       (#q < #s)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ fw #i #j.
+  (Released( fw ) @ #i) ∧ (K( fw ) @ #j)
+ ∧
+  (∀ id k t #s #r.
+    (S_Sent( id, fw, k, t ) @ #s) ∧ (RevSilicon( id ) @ #r) ⇒ ¬(#r < #s)) ∧
+  (∀ id k t #s #r #q.
+    (S_Sent( id, fw, k, t ) @ #s) ∧
+    (RevSilicon( id ) @ #r) ∧
+    (RevServer( ) @ #q)
+   ⇒
+    ¬(#q < #s))"
+*/
+simplify
+solve( !VSk( v ) ▶₀ #i )
+  case Vendor
+  solve( !KU( ~fw ) @ #vk )
+    case Release
+    solve( !KU( ~kf ) @ #vk.1 )
+      case S1
+      solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>)>,
+                       h(<'k1', z, 'g'^(~d*~s)>))
+             ) @ #vk.6 )
+        case D1
+        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                       'g'^(~d*~y)>)
+               ) @ #vk.7 )
+          case c_h
+          solve( !KU( 'g'^(~e*~y) ) @ #vk.13 )
+            case D1
+            by solve( !KU( ~y ) @ #vk.15 )
+          next
+            case S1
+            by solve( !KU( ~e ) @ #vk.15 )
+          next
+            case c_exp
+            by solve( !KU( ~e ) @ #vk.17 )
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+               ) @ #vk.7 )
+          case c_h
+          solve( !KU( 'g'^(~d*~y) ) @ #vk.17 )
+            case Enroll
+            by solve( !KU( ~y ) @ #vk.18 )
+          next
+            case S1
+            solve( !KU( ~d ) @ #vk.18 )
+              case Enroll
+              solve( !KU( ~r ) @ #vk.19 )
+                case Reveal_Silicon
+                solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.14 )
+                  case c_h
+                  solve( !KU( 'g'^(~d*~s) ) @ #vk.24 )
+                    case Enroll
+                    solve( !KU( ~s ) @ #vk.25 )
+                      case Reveal_Server
+                      by contradiction /* from formulas */
+                    qed
+                  next
+                    case ServerKey
+                    by contradiction /* cyclic */
+                  next
+                    case c_exp
+                    by contradiction /* cyclic */
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_exp
+            solve( !KU( ~d ) @ #vk.20 )
+              case Enroll
+              by solve( !KU( ~y ) @ #vk.21 )
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma confidentiality_exception_is_real:
+  exists-trace
+  "∃ fw id k t #i #j #s.
+    (((Released( fw ) @ #i) ∧ (K( fw ) @ #j)) ∧
+     (S_Sent( id, fw, k, t ) @ #s)) ∧
+    (¬(∃ x #r. (RevSilicon( x ) @ #r) ∧ (#r < #s)))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ fw id k t #i #j #s.
+  (Released( fw ) @ #i) ∧ (K( fw ) @ #j) ∧ (S_Sent( id, fw, k, t ) @ #s)
+ ∧
+  ∀ x #r. (RevSilicon( x ) @ #r) ⇒ ¬(#r < #s)"
+*/
+simplify
+solve( !VSk( v ) ▶₀ #i )
+  case Vendor
+  solve( !DB( id, pkD ) ▶₁ #s )
+    case Enroll
+    solve( !SSk( ~s.1 ) ▶₂ #s )
+      case ServerKey
+      solve( !Rel( ~fw, kf.1, m, sig ) ▶₃ #s )
+        case Release
+        solve( !KU( ~fw ) @ #vk )
+          case Release
+          solve( !KU( ~kf ) @ #vk.6 )
+            case S1
+            solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s.1, X>)>,
+                             h(<'k1', z, 'g'^(~d*~s.1)>))
+                   ) @ #vk.6 )
+              case D1
+              solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s.1, X>)>,
+                               h(<'k1', z, 'g'^(~d.1*~s.1)>))
+                     ) @ #vk.11 )
+                case c_senc
+                solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d.1*~s.1)>), z.1, 'g'^(~d.1*~y.1)
+                              >)
+                       ) @ #vk.12 )
+                  case c_h
+                  solve( !KU( 'g'^(~d.1*~y.1) ) @ #vk.22 )
+                    case S1
+                    solve( !KU( ~d.1 ) @ #vk.23 )
+                      case Enroll
+                      solve( !KU( ~r.1 ) @ #vk.24 )
+                        case Reveal_Silicon
+                        solve( !KU( h(<'k1', z, 'g'^(~d.1*~s.1)>) ) @ #vk.19 )
+                          case c_h
+                          solve( !KU( 'g'^(~d.1*~s.1) ) @ #vk.29 )
+                            case Enroll
+                            solve( !KU( ~s.1 ) @ #vk.30 )
+                              case Reveal_Server
+                              solve( !KU( h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s.1, X>) ) @ #vk.25 )
+                                case c_h
+                                solve( splitEqs(2) )
+                                  case split_case_1
+                                  solve( !KU( X^~y.1 ) @ #vk.33 )
+                                    case S1
+                                    solve( !KU( ~id ) @ #vk.24 )
+                                      case D1
+                                      solve( !KU( ~id.1 ) @ #vk.28 )
+                                        case D1
+                                        solve( !KU( 'g'^~e ) @ #vk.29 )
+                                          case D1
+                                          solve( !KU( 'g'^~d.1 ) @ #vk.27 )
+                                            case Enroll
+                                            solve( !KU( 'g'^~s.1 ) @ #vk.35 )
+                                              case ServerKey
+                                              SOLVED // trace found
+                                            qed
+                                          qed
+                                        qed
+                                      qed
+                                    qed
+                                  qed
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma injective_agreement_device:
+  all-traces
+  "∀ id fw k t #i.
+    (D_Installed( id, fw, k, t ) @ #i) ⇒
+    ((∃ #j.
+       ((S_Sent( id, fw, k, t ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ id2 fw2 #m. (D_Installed( id2, fw2, k, t ) @ #m) ∧ (¬(#m = #i))))) ∨
+     (∃ #r. (RevServer( ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw k t #i.
+  (D_Installed( id, fw, k, t ) @ #i)
+ ∧
+  (∀ #j.
+    (S_Sent( id, fw, k, t ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ id2 fw2 #m. (D_Installed( id2, fw2, k, t ) @ #m) ∧ ¬(#m = #i)))) ∧
+  (∀ #r. (RevServer( ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
+  case D1
+  solve( !VPk( pk(x) ) ▶₃ #i )
+    case Vendor
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
+      case Enroll
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
+        solve( (#m < #i)  ∥ (#i < #m) )
+          case case_1
+          solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
+                    h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
+                 ) ▶₀ #m )
+            case D1
+            by contradiction /* cyclic */
+          qed
+        next
+          case case_2
+          solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
+                    h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
+                 ) ▶₀ #m )
+            case D1
+            by contradiction /* cyclic */
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
+          solve( !KU( senc(~fw, kf) ) @ #vk.4 )
+            case Release
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.7 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                     ) @ #vk.11 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.34 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.34 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.36 )
+                qed
+              next
+                case c_h
+                solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                 h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                       ) @ #vk.21 )
+                  case D1
+                  solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                 'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~e.1) ) @ #vk.37 )
+                      case D1
+                      by solve( !KU( ~y ) @ #vk.39 )
+                    next
+                      case S1
+                      by solve( !KU( ~e.1 ) @ #vk.39 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.41 )
+                    qed
+                  qed
+                next
+                  case c_senc
+                  solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~d.1) ) @ #vk.41 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.42 )
+                    next
+                      case S1
+                      solve( !KU( ~d.1 ) @ #vk.42 )
+                        case Enroll
+                        solve( !KU( ~r.1 ) @ #vk.43 )
+                          case Reveal_Silicon
+                          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.33 )
+                            case c_h
+                            solve( !KU( 'g'^(~e*~s) ) @ #vk.47 )
+                              case D1
+                              solve( !KU( ~s ) @ #vk.49 )
+                                case Reveal_Server
+                                by contradiction /* from formulas */
+                              qed
+                            next
+                              case ServerKey
+                              by solve( !KU( ~e ) @ #vk.49 )
+                            next
+                              case c_exp
+                              by solve( !KU( ~e ) @ #vk.51 )
+                            qed
+                          qed
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_senc
+            solve( !KU( ~fw ) @ #vk.22 )
+              case Release
+              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                     ) @ #vk.9 )
+                case c_h
+                solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                       ) @ #vk.12 )
+                  case D2
+                  by contradiction /* cyclic */
+                next
+                  case S1
+                  solve( !KU( 'g'^(~e*~y) ) @ #vk.29 )
+                    case D1
+                    by solve( !KU( ~y ) @ #vk.36 )
+                  next
+                    case S1
+                    by solve( !KU( ~e ) @ #vk.36 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.38 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                   h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                         ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                   'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                           ) @ #vk.24 )
+                      case c_h
+                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.39 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.41 )
+                      next
+                        case S1
+                        by solve( !KU( ~e.1 ) @ #vk.41 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~y ) @ #vk.43 )
+                      qed
+                    qed
+                  next
+                    case c_senc
+                    solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                           ) @ #vk.24 )
+                      case c_h
+                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.43 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        solve( !KU( ~d.1 ) @ #vk.44 )
+                          case Enroll
+                          solve( !KU( ~r.1 ) @ #vk.45 )
+                            case Reveal_Silicon
+                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.35 )
+                              case c_h
+                              solve( !KU( 'g'^(~e*~s) ) @ #vk.49 )
+                                case D1
+                                solve( !KU( ~s ) @ #vk.51 )
+                                  case Reveal_Server
+                                  by contradiction /* from formulas */
+                                qed
+                              next
+                                case ServerKey
+                                by solve( !KU( ~e ) @ #vk.51 )
+                              next
+                                case c_exp
+                                by solve( !KU( ~e ) @ #vk.53 )
+                              qed
+                            qed
+                          qed
+                        qed
+                      next
+                        case c_exp
+                        by solve( !KU( ~y ) @ #vk.46 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.8 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                     ) @ #vk.12 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.29 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.29 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.31 )
+                qed
+              next
+                case c_h
+                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.21 )
+                  case c_h
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.31 )
+                    case D1
+                    solve( !KU( ~s ) @ #vk.33 )
+                      case Reveal_Server
+                      by contradiction /* from formulas */
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.33 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.35 )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma injective_agreement_server:
+  all-traces
+  "∀ id fw k t #i.
+    (S_Confirmed( id, fw, k, t ) @ #i) ⇒
+    ((∃ #j.
+       ((D_Installed( id, fw, k, t ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ id2 fw2 #m. (S_Confirmed( id2, fw2, k, t ) @ #m) ∧ (¬(#m = #i))))) ∨
+     (∃ #r. (RevSilicon( id ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw k t #i.
+  (S_Confirmed( id, fw, k, t ) @ #i)
+ ∧
+  (∀ #j.
+    (D_Installed( id, fw, k, t ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ id2 fw2 #m. (S_Confirmed( id2, fw2, k, t ) @ #m) ∧ ¬(#m = #i)))) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( S( id, fw, k, t ) ▶₀ #i )
+  case S1
+  solve( !KU( senc(<'m3', 
+                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>), 'installed', pk2>,
+                   h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
+         ) @ #vk )
+    case D2
+    solve( !KU( senc(<'m2', 
+                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
+                      <'manifest', h(fw.1)>, sign(<'manifest', h(fw.1)>, ~v), kf.1>,
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
+           ) @ #vk.8 )
+      case S1
+      solve( (#m < #i)  ∥ (#i < #m) )
+        case case_1
+        solve( S( id2, fw2,
+                  h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
+                  h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) ▶₀ #m )
+          case S1
+          by contradiction /* cyclic */
+        qed
+      next
+        case case_2
+        solve( S( id2, fw2,
+                  h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
+                  h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) ▶₀ #m )
+          case S1
+          by contradiction /* cyclic */
+        qed
+      qed
+    next
+      case c_senc
+      solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.20 )
+        case S1
+        solve( !KU( senc(~fw.1, kf.1) ) @ #vk.10 )
+          case Release
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.14 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.33 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.35 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.35 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.37 )
+            qed
+          qed
+        next
+          case c_senc
+          solve( !KU( ~fw.1 ) @ #vk.28 )
+            case Release
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                           'g'^(~d*~y)>)
+                   ) @ #vk.15 )
+              case c_h
+              solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                case D1
+                by solve( !KU( ~y ) @ #vk.37 )
+              next
+                case S1
+                by solve( !KU( ~e ) @ #vk.37 )
+              next
+                case c_exp
+                by solve( !KU( ~e ) @ #vk.39 )
+              qed
+            qed
+          qed
+        qed
+      next
+        case c_sign
+        solve( !KU( ~v ) @ #vk.22 )
+          case Reveal_Vendor
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.14 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.28 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.30 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.30 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.32 )
+            qed
+          qed
+        qed
+      qed
+    qed
+  next
+    case c_senc
+    solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>)>,
+                     h(<'k1', z, 'g'^(~d*~s)>))
+           ) @ #vk.5 )
+      case D1
+      solve( !KU( h(<'k3', 
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>)
+                    >)
+             ) @ #vk.7 )
+        case c_h
+        solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) @ #vk.10 )
+          case D2
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.26 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.28 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.30 )
+            qed
+          qed
+        next
+          case S1
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.24 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.24 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.26 )
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.29 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.29 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.31 )
+            qed
+          qed
+        qed
+      qed
+    next
+      case c_senc
+      solve( !KU( h(<'k3', 
+                     h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>)
+             ) @ #vk.7 )
+        case c_h
+        solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>)
+               ) @ #vk.10 )
+          case D2
+          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~e*~s) ) @ #vk.28 )
+              case D1
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( 'g'^(~d*~s) ) @ #vk.30 )
+                  case Enroll
+                  solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.37 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
+                      qed
+                    qed
+                  next
+                    case c_h
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.28 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.42 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.44 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.46 )
+                      qed
+                    qed
+                  qed
+                next
+                  case ServerKey
+                  solve( !KU( ~d ) @ #vk.31 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.32 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                next
+                  case c_exp
+                  solve( !KU( ~d ) @ #vk.33 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.34 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              by solve( !KU( ~e ) @ #vk.30 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.32 )
+            qed
+          qed
+        next
+          case S1
+          solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~d*~s) ) @ #vk.25 )
+              case Enroll
+              solve( !KU( ~s ) @ #vk.26 )
+                case Reveal_Server
+                solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, X>) ) @ #vk.20 )
+                  case D1
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.26 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.31 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.33 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.33 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.35 )
+                      qed
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.27 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.29 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+                         ) @ #vk.27 )
+                    case c_h
+                    solve( !KU( 'g'^(~d*~y) ) @ #vk.39 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.40 )
+                    next
+                      case S1
+                      solve( !KU( ~d ) @ #vk.40 )
+                        case Enroll
+                        solve( !KU( ~r ) @ #vk.41 )
+                          case Reveal_Silicon
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      solve( !KU( ~d ) @ #vk.42 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.43 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              solve( !KU( ~d ) @ #vk.26 )
+                case Enroll
+                solve( !KU( ~r ) @ #vk.27 )
+                  case Reveal_Silicon
+                  by contradiction /* from formulas */
+                qed
+              qed
+            next
+              case c_exp
+              solve( !KU( ~d ) @ #vk.28 )
+                case Enroll
+                solve( !KU( ~s ) @ #vk.29 )
+                  case Reveal_Server
+                  solve( !KU( ~r ) @ #vk.30 )
+                    case Reveal_Silicon
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~d*~s) ) @ #vk.29 )
+              case Enroll
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, X>) ) @ #vk.20 )
+                  case D1
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.30 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.27 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.37 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
+                      qed
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.31 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.33 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+                         ) @ #vk.29 )
+                    case c_h
+                    solve( !KU( 'g'^(~d*~y) ) @ #vk.43 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    next
+                      case S1
+                      solve( !KU( ~d ) @ #vk.44 )
+                        case Enroll
+                        solve( !KU( ~r ) @ #vk.45 )
+                          case Reveal_Silicon
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      solve( !KU( ~d ) @ #vk.46 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.47 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              solve( !KU( ~d ) @ #vk.30 )
+                case Enroll
+                solve( !KU( ~r ) @ #vk.31 )
+                  case Reveal_Silicon
+                  by contradiction /* from formulas */
+                qed
+              qed
+            next
+              case c_exp
+              solve( !KU( ~d ) @ #vk.32 )
+                case Enroll
+                solve( !KU( ~s ) @ #vk.33 )
+                  case Reveal_Server
+                  solve( !KU( ~r ) @ #vk.34 )
+                    case Reveal_Silicon
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma vendor_origin:
+  all-traces
+  "∀ id fw k t #i.
+    (D_Installed( id, fw, k, t ) @ #i) ⇒
+    ((∃ #j. (Released( fw ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. (RevVendor( ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw k t #i.
+  (D_Installed( id, fw, k, t ) @ #i)
+ ∧
+  (∀ #j. (Released( fw ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevVendor( ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
+  case D1
+  solve( !VPk( pk(x) ) ▶₃ #i )
+    case Vendor
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
+      case Enroll
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
+        by contradiction /* from formulas */
+      next
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma rotation_authentic:
+  all-traces
+  "∀ id pk #i.
+    (S_Rotate( id, pk ) @ #i) ⇒
+    ((∃ #j. (D_Rotate( id, pk ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. (RevSilicon( id ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id pk #i.
+  (S_Rotate( id, pk ) @ #i)
+ ∧
+  (∀ #j. (D_Rotate( id, pk ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( S( id, fw, k2, t2 ) ▶₀ #i )
+  case S1
+  solve( !KU( senc(<'m3', 
+                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>), 'installed', pk>,
+                   h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
+         ) @ #vk )
+    case D2
+    by contradiction /* from formulas */
+  next
+    case c_senc
+    solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>)>,
+                     h(<'k1', z, 'g'^(~d*~s)>))
+           ) @ #vk.5 )
+      case D1
+      solve( !KU( h(<'k3', 
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>)
+                    >)
+             ) @ #vk.7 )
+        case c_h
+        solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) @ #vk.10 )
+          case D2
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.26 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.28 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.30 )
+            qed
+          qed
+        next
+          case S1
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.24 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.24 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.26 )
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.29 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.29 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.31 )
+            qed
+          qed
+        qed
+      qed
+    next
+      case c_senc
+      solve( !KU( h(<'k3', 
+                     h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>)
+             ) @ #vk.7 )
+        case c_h
+        solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>)
+               ) @ #vk.10 )
+          case D2
+          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~e*~s) ) @ #vk.28 )
+              case D1
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( 'g'^(~d*~s) ) @ #vk.30 )
+                  case Enroll
+                  solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.37 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
+                      qed
+                    qed
+                  next
+                    case c_h
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.28 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.42 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.44 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.46 )
+                      qed
+                    qed
+                  qed
+                next
+                  case ServerKey
+                  solve( !KU( ~d ) @ #vk.31 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.32 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                next
+                  case c_exp
+                  solve( !KU( ~d ) @ #vk.33 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.34 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              by solve( !KU( ~e ) @ #vk.30 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.32 )
+            qed
+          qed
+        next
+          case S1
+          solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~d*~s) ) @ #vk.25 )
+              case Enroll
+              solve( !KU( ~s ) @ #vk.26 )
+                case Reveal_Server
+                solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, X>) ) @ #vk.20 )
+                  case D1
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.26 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.31 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.33 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.33 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.35 )
+                      qed
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.27 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.29 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+                         ) @ #vk.27 )
+                    case c_h
+                    solve( !KU( 'g'^(~d*~y) ) @ #vk.39 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.40 )
+                    next
+                      case S1
+                      solve( !KU( ~d ) @ #vk.40 )
+                        case Enroll
+                        solve( !KU( ~r ) @ #vk.41 )
+                          case Reveal_Silicon
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      solve( !KU( ~d ) @ #vk.42 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.43 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              solve( !KU( ~d ) @ #vk.26 )
+                case Enroll
+                solve( !KU( ~r ) @ #vk.27 )
+                  case Reveal_Silicon
+                  by contradiction /* from formulas */
+                qed
+              qed
+            next
+              case c_exp
+              solve( !KU( ~d ) @ #vk.28 )
+                case Enroll
+                solve( !KU( ~s ) @ #vk.29 )
+                  case Reveal_Server
+                  solve( !KU( ~r ) @ #vk.30 )
+                    case Reveal_Silicon
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case c_h
+          solve( !KU( h(<'k1', z, 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~d*~s) ) @ #vk.29 )
+              case Enroll
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, X>) ) @ #vk.20 )
+                  case D1
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.30 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.27 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.37 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
+                      qed
+                    qed
+                  next
+                    case ServerKey
+                    by solve( !KU( ~e ) @ #vk.31 )
+                  next
+                    case c_exp
+                    by solve( !KU( ~e ) @ #vk.33 )
+                  qed
+                next
+                  case c_h
+                  solve( !KU( h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)
+                         ) @ #vk.29 )
+                    case c_h
+                    solve( !KU( 'g'^(~d*~y) ) @ #vk.43 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    next
+                      case S1
+                      solve( !KU( ~d ) @ #vk.44 )
+                        case Enroll
+                        solve( !KU( ~r ) @ #vk.45 )
+                          case Reveal_Silicon
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      solve( !KU( ~d ) @ #vk.46 )
+                        case Enroll
+                        by solve( !KU( ~y ) @ #vk.47 )
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case ServerKey
+              solve( !KU( ~d ) @ #vk.30 )
+                case Enroll
+                solve( !KU( ~r ) @ #vk.31 )
+                  case Reveal_Silicon
+                  by contradiction /* from formulas */
+                qed
+              qed
+            next
+              case c_exp
+              solve( !KU( ~d ) @ #vk.32 )
+                case Enroll
+                solve( !KU( ~s ) @ #vk.33 )
+                  case Reveal_Server
+                  solve( !KU( ~r ) @ #vk.34 )
+                    case Reveal_Silicon
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma rotated_key_secrecy:
+  all-traces
+  "∀ id d #i #j.
+    ((D_NewSecret( id, d ) @ #i) ∧ (K( d ) @ #j)) ⇒
+    (∃ #r. RevSilicon( id ) @ #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id d #i #j.
+  (D_NewSecret( id, d ) @ #i) ∧ (K( d ) @ #j)
+ ∧
+  ∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥"
+*/
+simplify
+solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
+  case D1
+  solve( !VPk( pk(x) ) ▶₃ #i )
+    case Vendor
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
+      case Enroll
+      solve( !KU( ~d2 ) @ #vk.4 )
+        case D2
+        solve( !KU( ~r ) @ #vk.5 )
+          case Reveal_Silicon
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end

@@ -1,0 +1,74 @@
+{
+ "parts": {
+  "m0": {
+   "fe": 3813604,
+   "ake": 27570651,
+   "sig": 13157709,
+   "image": 121948724,
+   "total": 166490688
+  },
+  "m3": {
+   "fe": 3110493,
+   "ake": 10529894,
+   "sig": 3544483,
+   "image": 70663288,
+   "total": 87848158
+  },
+  "m4": {
+   "fe": 3097423,
+   "ake": 3326523,
+   "sig": 1840561,
+   "image": 69310295,
+   "total": 77574802
+  }
+ },
+ "schemes": {
+  "m0": {
+   "signed_plaintext": 47679807,
+   "suit_aeskw": 135188001,
+   "suit_esdh": 140632732,
+   "submitted": 125736714,
+   "reverse_fe": 163024988,
+   "ours": 166490688,
+   "decoder": 3413052,
+   "decoder_share": 0.020499957330946943,
+   "fe_share": 0.022905809602997134
+  },
+  "m3": {
+   "signed_plaintext": 22567574,
+   "suit_aeskw": 74249535,
+   "suit_esdh": 76278279,
+   "submitted": 73745988,
+   "reverse_fe": 84955956,
+   "ours": 87848158,
+   "decoder": 2858896,
+   "decoder_share": 0.03254360780108787,
+   "fe_share": 0.03540760638373317
+  },
+  "m4": {
+   "signed_plaintext": 20208132,
+   "suit_aeskw": 71192534,
+   "suit_esdh": 71786985,
+   "submitted": 72379423,
+   "reverse_fe": 74691094,
+   "ours": 77574802,
+   "decoder": 2851332,
+   "decoder_share": 0.0367559043205808,
+   "fe_share": 0.03992821019382041
+  }
+ },
+ "ms": {
+  "m0": 1251.8096842105263,
+  "m3": 2745.2549375,
+  "m4": 1212.10628125
+ },
+ "energy_mJ_stm32l152_datasheet": {
+  "signed_plaintext": 13.20203079,
+  "suit_aeskw": 43.435977975,
+  "suit_esdh": 44.622793214999994,
+  "submitted": 43.14140298,
+  "reverse_fe": 49.699234260000004,
+  "ours": 51.39117243,
+  "decoder": 1.67245416
+ }
+}

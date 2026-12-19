@@ -1,0 +1,43 @@
+summary of summaries:
+analyzed: formal/v1_submitted.spthy
+  executable (exists-trace): verified (8 steps)
+  secrecy_no_compromise (all-traces): verified (9 steps)
+  forward_secrecy (all-traces): falsified - found trace (9 steps)
+  database_breach (all-traces): falsified - found trace (8 steps)
+  device_authentication (all-traces): falsified - found trace (5 steps)
+  origin (all-traces): verified (11 steps)
+  injective_installation (all-traces): falsified - found trace (12 steps)
+==============================================================================
+summary of summaries:
+analyzed: formal/v2_core.spthy
+  executable (exists-trace): verified (10 steps)
+  request_authentication (all-traces): verified (16 steps)
+  forward_secrecy_device (all-traces): verified (77 steps)
+  forward_secrecy_server (all-traces): verified (23 steps)
+  firmware_confidentiality (all-traces): verified (23 steps)
+  confidentiality_exception_is_real (exists-trace): verified (25 steps)
+  injective_agreement_device (all-traces): verified (77 steps)
+  injective_agreement_server (all-traces): verified (125 steps)
+  vendor_origin (all-traces): verified (10 steps)
+  rotation_authentic (all-traces): verified (101 steps)
+  rotated_key_secrecy (all-traces): verified (7 steps)
+==============================================================================
+summary of summaries:
+analyzed: formal/v2_fuse.spthy
+  secure_updates_work (exists-trace): verified (16 steps)
+  legacy_updates_work (exists-trace): verified (8 steps)
+  fuse_monotone (all-traces): verified (53 steps)
+  no_downgrade (all-traces): verified (8 steps)
+  no_downgrade_after_erase (all-traces): verified (8 steps)
+==============================================================================
+summary of summaries:
+analyzed: formal/v2_helper.spthy
+  executable (exists-trace): verified (6 steps)
+  helper_integrity (all-traces): verified (14 steps)
+  root_secrecy (all-traces): verified (20 steps)
+==============================================================================
+summary of summaries:
+analyzed: formal/v2_rollback.spthy
+  executable (exists-trace): verified (7 steps)
+  no_rollback (all-traces): verified (28 steps)
+==============================================================================
