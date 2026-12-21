@@ -1,0 +1,10 @@
+theory PUFSFAD_rollback
+begin
+/* Monotonic counter: the attacker may deliver any vendor-signed manifest, in any order. */
+builtins: natural-numbers
+rule Make: [ Fr(~id) ] --[ Made(~id) ]-> [ Ctr(~id, %1) ]
+rule Install: [ Ctr(id, %c), In(%v) ] --[ Less(%c, %v), Install(id, %v) ]-> [ Ctr(id, %v) ]
+restriction less: "All a b #i. Less(a, b)@i ==> a << b"
+lemma executable: exists-trace "Ex id v w #i #j. Install(id, v)@i & Install(id, w)@j & i < j"
+lemma no_rollback [use_induction]: "All id v w #i #j. Install(id, v)@i & Install(id, w)@j & i < j ==> v << w"
+end

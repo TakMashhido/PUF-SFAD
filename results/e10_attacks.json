@@ -1,0 +1,77 @@
+{
+ "honest_updates": {
+  "trials": 336,
+  "completed": 336
+ },
+ "request_bit_flip": {
+  "trials": 3000,
+  "accepted": 0,
+  "cp95_upper": 0.0009980790119965865
+ },
+ "request_forged_without_key": {
+  "trials": 3000,
+  "accepted": 0,
+  "cp95_upper": 0.0009980790119965865
+ },
+ "request_replay": {
+  "trials": 1000,
+  "accepted": 0,
+  "cp95_upper": 0.002991249545095295
+ },
+ "response_bit_flip": {
+  "trials": 1500,
+  "accepted": 0,
+  "cp95_upper": 0.001995161862278985
+ },
+ "response_replay": {
+  "trials": 1000,
+  "accepted": 0,
+  "cp95_upper": 0.002991249545095295
+ },
+ "response_to_other_device": {
+  "trials": 996,
+  "accepted": 0,
+  "cp95_upper": 0.0030032445383636613
+ },
+ "clone_public_record_other_silicon": {
+  "trials": 747,
+  "accepted": 0,
+  "cp95_upper": 0.004002320383420418
+ },
+ "helper_data_manipulation": {
+  "trials": 3000,
+  "accepted": 0,
+  "cp95_upper": 0.0009980790119965865
+ },
+ "rollback_with_valid_signature": {
+  "trials": 500,
+  "accepted": 0,
+  "cp95_upper": 0.005973551516349557
+ },
+ "rogue_distribution_server": {
+  "trials": 500,
+  "accepted": 0,
+  "cp95_upper": 0.005973551516349557
+ },
+ "image_bit_flip": {
+  "trials": 3000,
+  "accepted": 0,
+  "cp95_upper": 0.0009980790119965865
+ },
+ "server": {
+  "release_once_s": 0.0008885689985618228,
+  "per_device_response_s": 0.00024286407000545296,
+  "monolithic_reencrypt_256k_s": 0.00014880497499689227,
+  "per_device_bytes": 292,
+  "per_release_bytes": 263168,
+  "monolithic_per_device_bytes": 263192
+ },
+ "enrolment": {
+  "boards": 84,
+  "passed": 84,
+  "pairs_scanned_median": 4246.0,
+  "pairs_scanned_max": 69523,
+  "record_bytes_median": 1220.0,
+  "record_bytes_max": 1250
+ }
+}

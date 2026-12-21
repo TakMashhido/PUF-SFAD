@@ -1,0 +1,116 @@
+{
+ "rows": [
+  {
+   "name": "Raw cells",
+   "note": "no selection",
+   "yield_per_cell": 1.0,
+   "ones": 0.4883830370994807,
+   "inter_hd": 0.3379421830177307,
+   "ber_mean": 0.05577044114998892,
+   "ber_worst": 0.1061423010859929,
+   "attack_acc": 0.7892957569497215,
+   "attack_acc_max": 0.9867488779920213,
+   "h_attacker": 0.34453660249710083,
+   "h_attacker_min": 0.3419766128063202,
+   "residual_bits": 0.0,
+   "key_fail_worst": 0.006360258067337227
+  },
+  {
+   "name": "Dark-bit masking",
+   "note": "stable over 5 readouts",
+   "yield_per_cell": 0.8934342868422303,
+   "ones": 0.4868060716996136,
+   "inter_hd": 0.4901915192604065,
+   "ber_mean": 0.011346995782119739,
+   "ber_worst": 0.03153845003599451,
+   "attack_acc": 0.8194624185098149,
+   "attack_acc_max": 0.9911902818725326,
+   "h_attacker": 0.3439677059650421,
+   "h_attacker_min": 0.34162551164627075,
+   "residual_bits": 0.0,
+   "key_fail_worst": 1.754672380755774e-18
+  },
+  {
+   "name": "Von Neumann (adjacent)",
+   "note": "one readout",
+   "yield_per_cell": 0.1594926343903031,
+   "ones": 0.5071706788729163,
+   "inter_hd": 0.4998064339160919,
+   "ber_mean": 0.08909240256842407,
+   "ber_worst": 0.12277438769539413,
+   "attack_acc": 0.5063797532202794,
+   "attack_acc_max": 0.5815883050177796,
+   "h_attacker": 0.9262991547584534,
+   "h_attacker_min": 0.8868136405944824,
+   "residual_bits": 72.54991149902344,
+   "key_fail_worst": 0.07594372175956801
+  },
+  {
+   "name": "Layout-blind pairs",
+   "note": "stride crosses bias phase",
+   "yield_per_cell": 0.2874985900693389,
+   "ones": 0.9436612603063563,
+   "inter_hd": 0.11238747090101242,
+   "ber_mean": 0.009827699220635517,
+   "ber_worst": 0.028357492734071545,
+   "attack_acc": 0.9436591243060166,
+   "attack_acc_max": 0.9999460920316835,
+   "h_attacker": 0.3410118520259857,
+   "h_attacker_min": 0.3385087549686432,
+   "residual_bits": 0.0,
+   "key_fail_worst": 3.568379238962884e-20
+  },
+  {
+   "name": "EDP, E=3",
+   "note": "stride from calibration",
+   "yield_per_cell": 0.12265720644419115,
+   "ones": 0.5000465943472269,
+   "inter_hd": 0.5001344680786133,
+   "ber_mean": 0.03414189032556027,
+   "ber_worst": 0.057759789886116554,
+   "attack_acc": 0.5002315296302198,
+   "attack_acc_max": 0.5053709358721035,
+   "h_attacker": 0.9308030009269714,
+   "h_attacker_min": 0.9255356192588806,
+   "residual_bits": 112.04633331298828,
+   "key_fail_worst": 1.2391265456515673e-09
+  },
+  {
+   "name": "EDP, E=5 (factory)",
+   "note": "this work",
+   "yield_per_cell": 0.11011541972728807,
+   "ones": 0.500133414233543,
+   "inter_hd": 0.49967658519744873,
+   "ber_mean": 0.01871127220042011,
+   "ber_worst": 0.0382276406400506,
+   "attack_acc": 0.5003528884927514,
+   "attack_acc_max": 0.5059401884473577,
+   "h_attacker": 0.9307972192764282,
+   "h_attacker_min": 0.925600528717041,
+   "residual_bits": 112.11254119873047,
+   "key_fail_worst": 1.6447990104084359e-15
+  },
+  {
+   "name": "EDP + accumulation (E=8)",
+   "note": "this work, in-field",
+   "yield_per_cell": 0.10229463329270096,
+   "ones": 0.5002870206019177,
+   "inter_hd": 0.5000692009925842,
+   "ber_mean": 0.018859645470865265,
+   "ber_worst": 0.029397369709026035,
+   "attack_acc": 0.5003387150853355,
+   "attack_acc_max": 0.5061502224548547,
+   "h_attacker": 0.930783212184906,
+   "h_attacker_min": 0.925606369972229,
+   "residual_bits": 112.11849975585938,
+   "key_fail_worst": 1.346156326681578e-19,
+   "test_readouts": [
+    8
+   ]
+  }
+ ],
+ "factory_on_readout8": {
+  "ber_mean": 0.027657247302579943,
+  "ber_worst": 0.0382276406400506
+ }
+}

@@ -1,0 +1,18 @@
+theory PUFSFAD_helper
+begin
+/* The public record lives in attacker-writable flash. */
+builtins: hashing
+functions: fe_gen/2, fe_rep/2
+equations: fe_rep(fe_gen(s, r), r) = s
+rule Enroll:
+  let P = fe_gen(~s, ~r)  K = h(<'root', P, ~s>) in
+  [ Fr(~id), Fr(~r), Fr(~s) ] --[ Enrolled(~id, P) ]-> [ !Silicon(~id, ~r), Out(<~id, P, h(<'kcv', K>)>) ]
+rule Boot:
+  let K = h(<'root', P, fe_rep(P, r)>) in
+  [ !Silicon(id, r), In(<P, tag>) ] --[ Eq(tag, h(<'kcv', K>)), Accept(id, P, K) ]-> [ ]
+rule Reveal: [ !Silicon(id, r) ] --[ Rev(id) ]-> [ Out(r) ]
+restriction eq: "All x y #i. Eq(x, y)@i ==> x = y"
+lemma executable: exists-trace "Ex id P K #i. Accept(id, P, K)@i & not (Ex x #r. Rev(x)@r)"
+lemma helper_integrity: "All id P K #i. Accept(id, P, K)@i ==> (Ex #j. Enrolled(id, P)@j) | (Ex #r. Rev(id)@r)"
+lemma root_secrecy: "All id P K #i #j. Accept(id, P, K)@i & K(K)@j ==> (Ex #r. Rev(id)@r)"
+end

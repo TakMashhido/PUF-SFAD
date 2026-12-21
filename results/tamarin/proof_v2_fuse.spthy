@@ -1,0 +1,446 @@
+theory PUFSFAD_fuse
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, pk/1, sdec/2, senc/2, sign/2, snd/1, true/0,
+           verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+/* looping facts with injective instances: Flash/2, Fuse/2 */
+
+rule (modulo E) Vendor:
+   [ Fr( ~v ) ] --> [ !VSk( ~v ), !VPk( pk(~v) ), Out( pk(~v) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Make:
+   [ Fr( ~id ) ]
+  --[ Made( ~id ) ]->
+   [ Fuse( ~id, 'legacy' ), Flash( ~id, 'blank' ), Out( ~id ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Enroll:
+   [ Fuse( id, 'legacy' ), Fr( ~k ) ]
+  --[ BlowFuse( id ) ]->
+   [ Fuse( id, 'secure' ), !Key( id, ~k ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) EraseFlash:
+   [ Flash( id, x ) ] --[ Erased( id ) ]-> [ Flash( id, 'blank' ) ]
+
+  // loop breaker: [0]
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) ReleaseSecure:
+   [ !VSk( v ), !Key( id, k ), Fr( ~fw ) ]
+  --[ RelSecure( id, ~fw ) ]->
+   [ Out( senc(<'psf', ~fw, sign(~fw, v)>, k) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) ReleaseLegacy:
+   [ !VSk( v ), Fr( ~fw ) ]
+  --[ RelLegacy( ~fw ) ]->
+   [ Out( <~fw, sign(~fw, v)> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) InstallLegacy:
+   [ Fuse( id, 'legacy' ), Flash( id, x ), !VPk( pkV ), In( <fw, sig> ) ]
+  --[ Eq( verify(sig, fw, pkV), true ), Install( id, 'legacy', fw ) ]->
+   [ Fuse( id, 'legacy' ), Flash( id, fw ) ]
+
+  // loop breakers: [0,1]
+  /*
+  rule (modulo AC) InstallLegacy:
+     [ Fuse( id, 'legacy' ), Flash( id, x ), !VPk( pkV ), In( <fw, sig> ) ]
+    --[ Eq( z, true ), Install( id, 'legacy', fw ) ]->
+     [ Fuse( id, 'legacy' ), Flash( id, fw ) ]
+    variants (modulo AC)
+    1. fw    = fw.9
+       pkV   = pkV.11
+       sig   = sig.12
+       z     = verify(sig.12, fw.9, pkV.11)
+    
+    2. fw    = fw.11
+       pkV   = pk(x.20)
+       sig   = sign(fw.11, x.20)
+       z     = true
+    // loop breakers: [0,1]
+  */
+
+rule (modulo E) InstallSecure:
+   [
+   Fuse( id, 'secure' ), Flash( id, x ), !Key( id, k ), !VPk( pkV ),
+   In( senc(<'psf', fw, sig>, k) )
+   ]
+  --[ Eq( verify(sig, fw, pkV), true ), Install( id, 'secure', fw ) ]->
+   [ Fuse( id, 'secure' ), Flash( id, fw ) ]
+
+  // loop breakers: [1,0]
+  /*
+  rule (modulo AC) InstallSecure:
+     [
+     Fuse( id, 'secure' ), Flash( id, x ), !Key( id, k ), !VPk( pkV ),
+     In( senc(<'psf', fw, sig>, k) )
+     ]
+    --[ Eq( z, true ), Install( id, 'secure', fw ) ]->
+     [ Fuse( id, 'secure' ), Flash( id, fw ) ]
+    variants (modulo AC)
+    1. fw    = fw.15
+       pkV   = pkV.18
+       sig   = sig.19
+       z     = verify(sig.19, fw.15, pkV.18)
+    
+    2. fw    = fw.23
+       pkV   = pk(x.44)
+       sig   = sign(fw.23, x.44)
+       z     = true
+    // loop breakers: [1,0]
+  */
+
+restriction eq:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+lemma secure_updates_work:
+  exists-trace
+  "∃ id fw #i #j.
+    (BlowFuse( id ) @ #i) ∧ (Install( id, 'secure', fw ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ id fw #i #j.
+  (BlowFuse( id ) @ #i) ∧ (Install( id, 'secure', fw ) @ #j)"
+*/
+simplify
+solve( Fuse( id, 'legacy' ) ▶₀ #i )
+  case Make
+  solve( Install( ~id, 'secure', fw ) @ #j )
+    case InstallSecure
+    solve( !Key( ~id, k.1 ) ▶₂ #j )
+      case Enroll_case_1
+      solve( !VPk( pk(x.1) ) ▶₃ #j )
+        case Vendor
+        solve( !KU( senc(<'psf', fw, sign(fw, ~v)>, ~k) ) @ #vk )
+          case ReleaseSecure
+          solve( Fuse( ~id, 'secure' ) ▶₀ #j )
+            case Enroll_case_1
+            solve( Flash( ~id, x ) ▶₁ #j )
+              case EraseFlash
+              solve( Flash( ~id, x ) ▶₀ #vr.3 )
+                case EraseFlash
+                solve( Flash( ~id, x ) ▶₀ #vr.4 )
+                  case EraseFlash
+                  solve( Flash( ~id, x ) ▶₀ #vr.5 )
+                    case EraseFlash
+                    solve( Flash( ~id, x ) ▶₀ #vr.6 )
+                      case EraseFlash
+                      solve( Flash( ~id, x ) ▶₀ #vr.7 )
+                        case EraseFlash
+                        solve( Flash( ~id, x ) ▶₀ #vr.8 )
+                          case EraseFlash
+                          solve( Flash( ~id, x ) ▶₀ #vr.9 )
+                            case Make
+                            SOLVED // trace found
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma legacy_updates_work:
+  exists-trace "∃ id fw #j. Install( id, 'legacy', fw ) @ #j"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ id fw #j. (Install( id, 'legacy', fw ) @ #j)"
+*/
+simplify
+solve( Install( id, 'legacy', fw ) @ #j )
+  case InstallLegacy
+  solve( !VPk( pk(x.1) ) ▶₂ #j )
+    case Vendor
+    solve( !KU( sign(fw, ~v) ) @ #vk.2 )
+      case ReleaseLegacy
+      solve( Fuse( id, 'legacy' ) ▶₀ #j )
+        case Make
+        solve( Flash( ~id, x ) ▶₁ #j )
+          case Make
+          solve( !KU( ~fw ) @ #vk.2 )
+            case ReleaseLegacy
+            SOLVED // trace found
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma fuse_monotone [reuse, use_induction]:
+  all-traces
+  "∀ id fw #i #j.
+    ((BlowFuse( id ) @ #i) ∧ (Install( id, 'legacy', fw ) @ #j)) ⇒ (#j < #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i #j.
+  (BlowFuse( id ) @ #i) ∧ (Install( id, 'legacy', fw ) @ #j) ∧ ¬(#j < #i)"
+*/
+induction
+  case empty_trace
+  by contradiction /* from formulas */
+next
+  case non_empty_trace
+  solve( (#j = #i)  ∥ (#i < #j) )
+    case case_1
+    solve( Fuse( id, 'legacy' ) ▶₀ #i )
+      case InstallLegacy
+      by solve( Install( id, 'legacy', fw.1 ) @ #i )
+    next
+      case Make
+      by solve( Install( ~id, 'legacy', fw ) @ #i )
+    qed
+  next
+    case case_2
+    solve( Fuse( id, 'legacy' ) ▶₀ #i )
+      case InstallLegacy
+      solve( Install( id, 'legacy', fw.1 ) @ #j )
+        case InstallLegacy
+        solve( !VPk( pk(x.1) ) ▶₂ #j )
+          case Vendor
+          solve( !KU( sign(fw.1, ~v.1) ) @ #vk.2 )
+            case ReleaseLegacy
+            solve( !KU( sign(fw, ~v) ) @ #vk.5 )
+              case ReleaseLegacy
+              solve( Fuse( id, 'legacy' ) ▶₀ #vr )
+                case InstallLegacy
+                solve( !KU( sign(fw.2, ~v.2) ) @ #vk.8 )
+                  case ReleaseLegacy
+                  solve( Flash( id, x.1 ) ▶₁ #vr )
+                    case EraseFlash
+                    solve( Fuse( id, 'legacy' ) ▶₀ #j )
+                      case InstallLegacy
+                      by contradiction /* cyclic */
+                    next
+                      case Make
+                      by contradiction /* cyclic */
+                    qed
+                  next
+                    case InstallLegacy
+                    solve( !KU( sign(x.1, ~v.3) ) @ #vk.11 )
+                      case ReleaseLegacy
+                      solve( Fuse( id, 'legacy' ) ▶₀ #j )
+                        case InstallLegacy
+                        by contradiction /* cyclic */
+                      next
+                        case Make
+                        by contradiction /* cyclic */
+                      qed
+                    next
+                      case ReleaseSecure_case_1
+                      by solve( !KU( ~k.1 ) @ #vk.12 )
+                    next
+                      case ReleaseSecure_case_2
+                      by solve( !KU( ~k.1 ) @ #vk.12 )
+                    next
+                      case c_sign
+                      by solve( !KU( ~v.3 ) @ #vk.12 )
+                    qed
+                  next
+                    case InstallSecure_case_1
+                    by contradiction /* cyclic */
+                  next
+                    case InstallSecure_case_2
+                    by contradiction /* cyclic */
+                  next
+                    case Make
+                    by contradiction /* cyclic */
+                  qed
+                next
+                  case ReleaseSecure_case_1
+                  by solve( !KU( ~k.1 ) @ #vk.9 )
+                next
+                  case ReleaseSecure_case_2
+                  by solve( !KU( ~k.1 ) @ #vk.9 )
+                next
+                  case c_sign
+                  by solve( !KU( ~v.2 ) @ #vk.9 )
+                qed
+              next
+                case Make
+                solve( Flash( ~id, x.1 ) ▶₁ #vr )
+                  case EraseFlash
+                  solve( Fuse( ~id, 'legacy' ) ▶₀ #j )
+                    case InstallLegacy
+                    by contradiction /* cyclic */
+                  next
+                    case Make
+                    by contradiction /* cyclic */
+                  qed
+                next
+                  case InstallLegacy
+                  by contradiction /* cyclic */
+                next
+                  case InstallSecure
+                  by contradiction /* cyclic */
+                next
+                  case Make
+                  solve( Fuse( ~id, 'legacy' ) ▶₀ #j )
+                    case InstallLegacy
+                    by contradiction /* cyclic */
+                  next
+                    case Make
+                    by contradiction /* cyclic */
+                  qed
+                qed
+              qed
+            next
+              case ReleaseSecure_case_1
+              by solve( !KU( ~k.1 ) @ #vk.6 )
+            next
+              case ReleaseSecure_case_2
+              by solve( !KU( ~k.1 ) @ #vk.6 )
+            next
+              case c_sign
+              by solve( !KU( ~v ) @ #vk.6 )
+            qed
+          next
+            case ReleaseSecure_case_1
+            by solve( !KU( ~k.1 ) @ #vk.6 )
+          next
+            case ReleaseSecure_case_2
+            by solve( !KU( ~k.1 ) @ #vk.6 )
+          next
+            case c_sign
+            by solve( !KU( ~v.1 ) @ #vk.6 )
+          qed
+        qed
+      qed
+    next
+      case Make
+      solve( Install( ~id, 'legacy', fw ) @ #j )
+        case InstallLegacy
+        solve( !VPk( pk(x.1) ) ▶₂ #j )
+          case Vendor
+          solve( !KU( sign(fw, ~v) ) @ #vk.2 )
+            case ReleaseLegacy
+            solve( Fuse( ~id, 'legacy' ) ▶₀ #j )
+              case InstallLegacy
+              by contradiction /* cyclic */
+            qed
+          next
+            case ReleaseSecure_case_1
+            by solve( !KU( ~k.1 ) @ #vk.3 )
+          next
+            case ReleaseSecure_case_2
+            by solve( !KU( ~k.1 ) @ #vk.3 )
+          next
+            case c_sign
+            by solve( !KU( ~v ) @ #vk.3 )
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_downgrade:
+  all-traces
+  "∀ id p fw #i #j.
+    (((BlowFuse( id ) @ #i) ∧ (Install( id, p, fw ) @ #j)) ∧ (#i < #j)) ⇒
+    (p = 'secure')"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id p fw #i #j.
+  (BlowFuse( id ) @ #i) ∧ (Install( id, p, fw ) @ #j)
+ ∧
+  (#i < #j) ∧ (¬(p = 'secure'))"
+*/
+simplify
+solve( Fuse( id, 'legacy' ) ▶₀ #i )
+  case InstallLegacy
+  solve( Install( id, p, fw.1 ) @ #j )
+    case InstallLegacy
+    by contradiction /* cyclic */
+  next
+    case InstallSecure
+    by contradiction /* from formulas */
+  qed
+next
+  case Make
+  solve( Install( ~id, p, fw ) @ #j )
+    case InstallLegacy
+    by contradiction /* cyclic */
+  next
+    case InstallSecure
+    by contradiction /* from formulas */
+  qed
+qed
+
+lemma no_downgrade_after_erase:
+  all-traces
+  "∀ id p fw #i #e #j.
+    (((((BlowFuse( id ) @ #i) ∧ (Erased( id ) @ #e)) ∧
+       (Install( id, p, fw ) @ #j)) ∧
+      (#i < #e)) ∧
+     (#e < #j)) ⇒
+    (p = 'secure')"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id p fw #i #e #j.
+  (BlowFuse( id ) @ #i) ∧ (Erased( id ) @ #e) ∧ (Install( id, p, fw ) @ #j)
+ ∧
+  (#i < #e) ∧ (#e < #j) ∧ (¬(p = 'secure'))"
+*/
+simplify
+solve( Fuse( id, 'legacy' ) ▶₀ #i )
+  case InstallLegacy
+  solve( Install( id, p, fw.1 ) @ #j )
+    case InstallLegacy
+    by contradiction /* cyclic */
+  next
+    case InstallSecure
+    by contradiction /* from formulas */
+  qed
+next
+  case Make
+  solve( Install( ~id, p, fw ) @ #j )
+    case InstallLegacy
+    by contradiction /* cyclic */
+  next
+    case InstallSecure
+    by contradiction /* from formulas */
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end

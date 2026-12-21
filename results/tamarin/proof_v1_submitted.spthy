@@ -1,0 +1,332 @@
+theory PUFSFAD_v1
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fe_gen/2, fe_rep/2, fst/1, h/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fe_rep(fe_gen(s, r), r) = s,
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) Enroll:
+   [ Fr( ~id ), Fr( ~r ), Fr( ~k ) ]
+  --[ Enrolled( ~id ) ]->
+   [ !DB( ~id, fe_gen(~k, ~r), ~k ), !Silicon( ~id, ~r ), Out( ~id ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Request:
+   [ In( id ) ] --> [ Req( id ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Server:
+   [ Req( id ), !DB( id, P, k ), Fr( ~n ), Fr( ~fw ) ]
+  --[ ServerAccepts( id, ~n ), Sent( id, ~fw ) ]->
+   [ Out( <P, ~n, senc(~fw, h(<~n, k>))> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) DeviceRequest:
+   [ !Silicon( id, r ) ] --[ DeviceRequests( id ) ]-> [ Out( id ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Install:
+   [ !Silicon( id, r ), !DB( id, P, k ), In( <P, n, senc(fw, h(<n, k>))> ) ]
+  --[ Installed( id, fw ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Silicon:
+   [ !Silicon( id, r ) ] --[ RevSilicon( id ) ]-> [ Out( r ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Breach_DB:
+   [ !DB( id, P, k ) ] --[ Breach( id ) ]-> [ Out( <P, k> ) ]
+
+  /* has exactly the trivial AC variant */
+
+lemma executable:
+  exists-trace
+  "∃ id fw #i.
+    ((Installed( id, fw ) @ #i) ∧ (¬(∃ x #j. RevSilicon( x ) @ #j))) ∧
+    (¬(∃ x #j. Breach( x ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ id fw #i.
+  (Installed( id, fw ) @ #i)
+ ∧
+  (∀ x #j. (RevSilicon( x ) @ #j) ⇒ ⊥) ∧ (∀ x #j. (Breach( x ) @ #j) ⇒ ⊥)"
+*/
+simplify
+solve( !Silicon( id, r ) ▶₀ #i )
+  case Enroll
+  solve( !DB( ~id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( senc(fw, h(<n, ~k>)) ) @ #vk.4 )
+      case Server
+      solve( !KU( ~id ) @ #vk.5 )
+        case DeviceRequest
+        solve( !KU( ~n ) @ #vk.5 )
+          case Server
+          solve( !KU( fe_gen(~k, ~r) ) @ #vk.5 )
+            case Server
+            SOLVED // trace found
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma secrecy_no_compromise:
+  all-traces
+  "∀ id fw #i #j.
+    ((Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)) ⇒
+    ((∃ #r. RevSilicon( id ) @ #r) ∨ (∃ #r. Breach( id ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i #j.
+  (Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)
+ ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥) ∧ (∀ #r. (Breach( id ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( Req( id ) ▶₀ #i )
+  case Request
+  solve( !DB( id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( ~fw ) @ #vk )
+      case Server
+      solve( !KU( ~k ) @ #vk.5 )
+        case Breach_DB_case_1
+        by contradiction /* from formulas */
+      next
+        case Breach_DB_case_2
+        by contradiction /* from formulas */
+      next
+        case Server
+        solve( !KU( ~r ) @ #vk.6 )
+          case Reveal_Silicon
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma forward_secrecy:
+  all-traces
+  "∀ id fw #i #j.
+    (((Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)) ∧
+     (¬(∃ #r. Breach( id ) @ #r))) ⇒
+    (∃ #r. (RevSilicon( id ) @ #r) ∧ (#r < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i #j.
+  (Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)
+ ∧
+  (∀ #r. (Breach( id ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( Req( id ) ▶₀ #i )
+  case Request
+  solve( !DB( id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( ~fw ) @ #vk )
+      case Server
+      solve( !KU( ~k ) @ #vk.5 )
+        case Server
+        solve( !KU( ~r ) @ #vk.6 )
+          case Reveal_Silicon
+          solve( !KU( ~id ) @ #vk.5 )
+            case DeviceRequest
+            solve( !KU( ~n ) @ #vk.6 )
+              case Server
+              SOLVED // trace found
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma database_breach:
+  all-traces
+  "∀ id fw #i #j.
+    ((Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)) ⇒ (∃ #r. RevSilicon( id ) @ #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i #j.
+  (Sent( id, fw ) @ #i) ∧ (K( fw ) @ #j)
+ ∧
+  ∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥"
+*/
+simplify
+solve( Req( id ) ▶₀ #i )
+  case Request
+  solve( !DB( id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( ~fw ) @ #vk )
+      case Server
+      solve( !KU( ~k ) @ #vk.5 )
+        case Breach_DB_case_2
+        solve( !KU( ~id ) @ #vk.3 )
+          case DeviceRequest
+          solve( !KU( ~n ) @ #vk.5 )
+            case Server
+            SOLVED // trace found
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma device_authentication:
+  all-traces
+  "∀ id n #i.
+    (ServerAccepts( id, n ) @ #i) ⇒
+    (((∃ #j. (DeviceRequests( id ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. RevSilicon( id ) @ #r)) ∨
+     (∃ #r. Breach( id ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id n #i.
+  (ServerAccepts( id, n ) @ #i)
+ ∧
+  (∀ #j. (DeviceRequests( id ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (Breach( id ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( Req( id ) ▶₀ #i )
+  case Request
+  solve( !DB( id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( ~id ) @ #vk )
+      case Enroll
+      SOLVED // trace found
+    qed
+  qed
+qed
+
+lemma origin:
+  all-traces
+  "∀ id fw #i.
+    (Installed( id, fw ) @ #i) ⇒
+    (((∃ #j. (Sent( id, fw ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #r. RevSilicon( id ) @ #r)) ∨
+     (∃ #r. Breach( id ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i.
+  (Installed( id, fw ) @ #i)
+ ∧
+  (∀ #j. (Sent( id, fw ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (Breach( id ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( !Silicon( id, r ) ▶₀ #i )
+  case Enroll
+  solve( !DB( ~id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( senc(fw, h(<n, ~k>)) ) @ #vk.4 )
+      case Server
+      by contradiction /* from formulas */
+    next
+      case c_senc
+      solve( !KU( h(<n, ~k>) ) @ #vk.6 )
+        case c_h
+        solve( !KU( ~k ) @ #vk.8 )
+          case Breach_DB_case_1
+          by contradiction /* from formulas */
+        next
+          case Breach_DB_case_2
+          by contradiction /* from formulas */
+        next
+          case Server
+          solve( !KU( ~r ) @ #vk.10 )
+            case Reveal_Silicon
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma injective_installation:
+  all-traces
+  "∀ id fw #i.
+    (Installed( id, fw ) @ #i) ⇒
+    (((∃ #j.
+        ((Sent( id, fw ) @ #j) ∧ (#j < #i)) ∧
+        (¬(∃ #k. (Installed( id, fw ) @ #k) ∧ (¬(#k = #i))))) ∨
+      (∃ #r. RevSilicon( id ) @ #r)) ∨
+     (∃ #r. Breach( id ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ id fw #i.
+  (Installed( id, fw ) @ #i)
+ ∧
+  (∀ #j.
+    (Sent( id, fw ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨ (∃ #k. (Installed( id, fw ) @ #k) ∧ ¬(#k = #i)))) ∧
+  (∀ #r. (RevSilicon( id ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (Breach( id ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( !Silicon( id, r ) ▶₀ #i )
+  case Enroll
+  solve( !DB( ~id, P, k ) ▶₁ #i )
+    case Enroll
+    solve( !KU( senc(fw, h(<n, ~k>)) ) @ #vk.4 )
+      case Server
+      solve( (#k.1 < #i)  ∥ (#i < #k.1) )
+        case case_1
+        solve( !Silicon( ~id, r.1 ) ▶₀ #k.1 )
+          case Enroll
+          solve( !DB( ~id, P, k.2 ) ▶₁ #k.1 )
+            case Enroll
+            solve( !KU( senc(~fw, h(<n.1, ~k>)) ) @ #vk.9 )
+              case Server
+              solve( !KU( ~id ) @ #vk.5 )
+                case DeviceRequest
+                solve( !KU( ~n ) @ #vk.5 )
+                  case Server
+                  solve( !KU( fe_gen(~k, ~r) ) @ #vk.5 )
+                    case Server
+                    SOLVED // trace found
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end

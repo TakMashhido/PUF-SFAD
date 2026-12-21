@@ -1,0 +1,31 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  host:
+    name: host build and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Fetch pinned micro-ecc
+        run: |
+          git clone -q https://github.com/kmackay/micro-ecc /tmp/micro-ecc
+          git -C /tmp/micro-ecc checkout -q 13d27b5c093ff99246b87bad0b4e496afcd5fa41
+          cp /tmp/micro-ecc/{uECC.c,uECC.h,uECC_vli.h,types.h} /tmp/micro-ecc/*.inc firmware/third_party/
+      - run: pip install -q -r environment/requirements.txt
+      - run: PUFSFAD_TOOLS=$PWD/.tools bash -c 'mkdir -p $PUFSFAD_TOOLS && bash firmware/host/build_host.sh'
+      - run: PUFSFAD_TOOLS=$PWD/.tools python -m pytest -q tests
+  cross:
+    name: Cortex-M cross build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and micro-ecc
+        run: |
+          curl -sSL https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v13.3.1-1.1/xpack-arm-none-eabi-gcc-13.3.1-1.1-linux-x64.tar.gz | tar -xz
+          mkdir -p .tools && mv xpack-arm-none-eabi-gcc-13.3.1-1.1 .tools/arm
+          git clone -q https://github.com/kmackay/micro-ecc /tmp/micro-ecc
+          git -C /tmp/micro-ecc checkout -q 13d27b5c093ff99246b87bad0b4e496afcd5fa41
+          cp /tmp/micro-ecc/{uECC.c,uECC.h,uECC_vli.h,types.h} /tmp/micro-ecc/*.inc firmware/third_party/
+      - run: PUFSFAD_TOOLS=$PWD/.tools bash firmware/build.sh

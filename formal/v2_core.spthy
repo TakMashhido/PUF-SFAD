@@ -1,0 +1,99 @@
+theory PUFSFAD_v2
+begin
+/* Revised protocol: Noise KK pattern over a PUF-regenerated static key, vendor-signed release,
+   broadcast image. The enrolment database is public from the start. The key derivation that
+   follows the extractor is folded into the extractor (its secret is the static exponent). */
+builtins: diffie-hellman, hashing, symmetric-encryption, signing
+functions: fe_gen/2, fe_rep/2
+equations: fe_rep(fe_gen(s, r), r) = s
+
+rule Vendor: [ Fr(~v) ] --[ OneVendor() ]-> [ !VSk(~v), !VPk(pk(~v)), Out(pk(~v)) ]
+rule ServerKey: [ Fr(~s) ] --[ OneServer() ]-> [ !SSk(~s), !SPk('g'^~s), Out('g'^~s) ]
+rule Enroll:
+  let P = fe_gen(~d, ~r) in
+  [ Fr(~id), Fr(~r), Fr(~d) ] --[ Enrolled(~id) ]->
+  [ !Silicon(~id, ~r, ~d), !Rec(~id, P, 'g'^~d), !DB(~id, 'g'^~d), Out(<~id, P, 'g'^~d>) ]
+
+rule Release:
+  let m = <'manifest', h(~fw)> in
+  [ !VSk(v), Fr(~fw), Fr(~kf) ] --[ Released(~fw) ]->
+  [ !Rel(~fw, ~kf, m, sign(m, v)), Out(senc(~fw, ~kf)) ]
+
+rule D1:
+  let X = 'g'^~e
+      t1 = h(<'t1', id, pkD, pkS, X>)
+      k1 = h(<'k1', pkS^~e, pkS^~d>) in
+  [ !Silicon(id, r, ~d), !Rec(id, P, pkD), !SPk(pkS), Fr(~e) ]
+  --[ D_Start(id, X) ]->
+  [ Out(<id, X, senc(<'m1', t1>, k1)>), D(id, ~d, ~e, t1, k1) ]
+
+rule S1:
+  let Y = 'g'^~y
+      t1 = h(<'t1', id, pkD, 'g'^~s, X>)
+      k1 = h(<'k1', X^~s, pkD^~s>)
+      t2 = h(<'t2', t1, Y>)
+      k2 = h(<'k2', k1, X^~y, pkD^~y>) in
+  [ In(<id, X, senc(<'m1', t1>, k1)>), !DB(id, pkD), !SSk(~s), !Rel(fw, kf, m, sig), Fr(~y) ]
+  --[ Fresh(id, X), S_AcceptReq(id, X), S_Sent(id, fw, k2, t2), S_Run(id, t2) ]->
+  [ Out(<Y, senc(<'m2', t2, m, sig, kf>, k2)>), S(id, fw, k2, t2) ]
+
+rule D2:
+  let t2 = h(<'t2', t1, Y>)
+      k2 = h(<'k2', k1, Y^~e, Y^~d>)
+      m = <'manifest', h(fw)> in
+  [ D(id, ~d, ~e, t1, k1), In(<Y, senc(<'m2', t2, m, sig, kf>, k2)>), In(senc(fw, kf)), !VPk(pkV), !Silicon(id, r, ~d), Fr(~d2) ]
+  --[ Eq(verify(sig, m, pkV), true), D_Installed(id, fw, k2, t2), D_Rotate(id, 'g'^~d2), D_NewSecret(id, ~d2) ]->
+  // re-enrolment from accumulated evidence: new public record, new key announced in the receipt
+  [ Out(fe_gen(~d2, r)), Out(senc(<'m3', t2, 'installed', 'g'^~d2>, h(<'k3', k2>))) ]
+
+rule S2:
+  [ S(id, fw, k2, t2), In(senc(<'m3', t2, 'installed', pk2>, h(<'k3', k2>))) ]
+  --[ S_Confirmed(id, fw, k2, t2), S_Rotate(id, pk2) ]-> [ ]
+
+rule Reveal_Silicon: [ !Silicon(id, r, d) ] --[ RevSilicon(id) ]-> [ Out(r) ]
+rule Reveal_Server:  [ !SSk(s) ] --[ RevServer() ]-> [ Out(s) ]
+rule Reveal_Vendor:  [ !VSk(v) ] --[ RevVendor() ]-> [ Out(v) ]
+
+restriction eq: "All x y #i. Eq(x, y)@i ==> x = y"
+restriction one_vendor: "All #i #j. OneVendor()@i & OneVendor()@j ==> #i = #j"
+restriction one_server: "All #i #j. OneServer()@i & OneServer()@j ==> #i = #j"
+restriction request_cache: "All id X #i #j. Fresh(id, X)@i & Fresh(id, X)@j ==> #i = #j"
+
+lemma executable: exists-trace
+  "Ex id fw k t #i. S_Confirmed(id, fw, k, t)@i & not (Ex x #j. RevSilicon(x)@j) & not (Ex #j. RevServer()@j) & not (Ex #j. RevVendor()@j)"
+// device identity: only the device that owns the silicon can open a session
+lemma request_authentication:
+  "All id X #i. S_AcceptReq(id, X)@i ==> (Ex #j. D_Start(id, X)@j & j < i) | (Ex #r. RevSilicon(id)@r & r < i) | (Ex #r. RevServer()@r & r < i)"
+// forward secrecy: compromise after the session does not expose the session key
+lemma forward_secrecy_device:
+  "All id fw k t #i #j. D_Installed(id, fw, k, t)@i & K(k)@j ==> (Ex #r. RevServer()@r & r < i)"
+lemma forward_secrecy_server:
+  "All id fw k t #i #j. S_Confirmed(id, fw, k, t)@i & K(k)@j ==> (Ex #r. RevSilicon(id)@r & r < i)"
+// a release is exposed only if the silicon of a recipient was read out before that recipient's
+// session, or was read out at any time AND the server key had leaked before that session
+lemma firmware_confidentiality:
+  "All fw #i #j. Released(fw)@i & K(fw)@j ==>
+     (Ex id k t #s #r. S_Sent(id, fw, k, t)@s & RevSilicon(id)@r & r < s)
+   | (Ex id k t #s #r #q. S_Sent(id, fw, k, t)@s & RevSilicon(id)@r & RevServer()@q & q < s)"
+// the exception is real: kept as an explicit witness
+lemma confidentiality_exception_is_real: exists-trace
+  "Ex fw id k t #i #j #s. Released(fw)@i & K(fw)@j & S_Sent(id, fw, k, t)@s & not (Ex x #r. RevSilicon(x)@r & r < s)"
+// injective agreement in both directions on (id, fw, k2, transcript)
+lemma injective_agreement_device:
+  "All id fw k t #i. D_Installed(id, fw, k, t)@i ==>
+     (Ex #j. S_Sent(id, fw, k, t)@j & j < i & not (Ex id2 fw2 #m. D_Installed(id2, fw2, k, t)@m & not (#m = #i)))
+     | (Ex #r. RevServer()@r & r < i)"
+lemma injective_agreement_server:
+  "All id fw k t #i. S_Confirmed(id, fw, k, t)@i ==>
+     (Ex #j. D_Installed(id, fw, k, t)@j & j < i & not (Ex id2 fw2 #m. S_Confirmed(id2, fw2, k, t)@m & not (#m = #i)))
+     | (Ex #r. RevSilicon(id)@r & r < i)"
+// a compromised distribution server cannot introduce firmware the vendor did not release
+lemma vendor_origin:
+  "All id fw k t #i. D_Installed(id, fw, k, t)@i ==> (Ex #j. Released(fw)@j & j < i) | (Ex #r. RevVendor()@r & r < i)"
+// the server binds a new static key to id only if that device announced it
+lemma rotation_authentic:
+  "All id pk #i. S_Rotate(id, pk)@i ==> (Ex #j. D_Rotate(id, pk)@j & j < i) | (Ex #r. RevSilicon(id)@r & r < i)"
+// the rotated secret stays secret unless the silicon itself is read
+lemma rotated_key_secrecy:
+  "All id d #i #j. D_NewSecret(id, d)@i & K(d)@j ==> (Ex #r. RevSilicon(id)@r)"
+end
