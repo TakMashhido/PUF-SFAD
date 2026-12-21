@@ -14,7 +14,7 @@
 
 PUF-SFAD binds every firmware update to the target silicon using the SRAM power-up state of an ordinary microcontroller. The device stores no secret, and the update server stores none either. This repository holds the device firmware, the analysis pipeline on real SRAM data from 84 STM32L152RE boards, a calibrated Cortex-M cycle model, the Tamarin proofs, and every result and figure.
 
-<p align="center"><img src="docs/images/architecture.png" width="900" alt="PUF-SFAD architecture: an offline vendor key signs releases, a server with only public records runs a Noise KK handshake, a gateway multicasts the image, and the device regenerates its key from SRAM."></p>
+<p align="center"><img src="docs/images/architecture.png" width="900" alt="PUF-SFAD architecture in four zones: the vendor signs releases offline and enrols devices at the factory; the cloud holds the distribution server, the fleet monitor and a table of public records; an untrusted gateway multicasts the image; the field device regenerates its key from SRAM and keeps only public or sealed data in flash, with a fuse and a monotonic counter."></p>
 
 ## What it does
 
@@ -74,11 +74,13 @@ Individual targets: `make bench` (cycle counts), `make proofs` (Tamarin), `make 
 
 ## How it works
 
-<p align="center"><img src="docs/images/pipeline.png" width="880" alt="Key regeneration pipeline: SRAM cells, stride pairing, stable pairs, BCH code offset, static key; field readouts refine the selection through a sealed state."></p>
+<p align="center"><img src="docs/images/pipeline.png" width="900" alt="Key regeneration in five stages: real SRAM power-up cells, pairing at the calibrated stride of 2,048 cells, keeping pairs that are opposite in every enrolment readout, four BCH(255,47,42) blocks against public helper data, and HKDF to the static X25519 key. Field readouts refine the selection through a sealed stability state; an attacker who sees only the public record guesses kept bits at chance."></p>
 
-| | |
+<p align="center"><img src="docs/images/protocol.png" width="900" alt="One update between device, gateway and server in four phases: key regeneration on the device, the Noise KK handshake (m1 72 B with counter and decoder weights, m2 196 B with the signed manifest and content key), the image multicast once per release in 4 KiB AES-256-GCM chunks, and the 56 B receipt that can announce a rotated key. Device steps are annotated with their Cortex-M4 cycle counts and the server step with its time per device."></p>
+
+| Device lifecycle | Code design space |
 |:-:|:-:|
-| <img src="docs/images/protocol.png" width="430" alt="Update protocol: m1 with telemetry, m2 with the signed manifest and content key, broadcast image, m3 receipt with an optional rotated key."> | <img src="docs/images/lifecycle.png" width="430" alt="Device lifecycle: manufactured, enrolled, PUF path after the fuse, field updates with accumulation, re-enrolment."> |
+| <img src="docs/images/lifecycle.png" width="400" alt="Device lifecycle: manufactured, enrolled, PUF path after the fuse is blown, field updates that accumulate readouts, and re-enrolment with key rotation when decoder health drops."> | <img src="docs/images/codes.png" width="440" alt="Code design space: residual min-entropy against key failure at a 10 percent raw error rate for every BCH code of length 255 with the fewest blocks that clear 128 bits. The chosen BCH(255,47,42) with four blocks is the only code above the entropy floor that stays reliable under stress."> |
 
 [`docs/method.md`](docs/method.md) describes the extractor and the lifetime mechanism; [`docs/protocol.md`](docs/protocol.md) gives the message formats.
 
