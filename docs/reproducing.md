@@ -11,6 +11,7 @@
 | Entropy estimates, IID verdicts | `e2_export.py`, `e2_*.sh` | `sp80090b/*.txt` |
 | Stride calibration table | `e15_stride.py`, `e2_replicate.*` | `e15_stride.json`, `sp80090b/90b_rep_*` |
 | Code selection and entropy budget | `e5_model.py`, `e5b_params.py` | `e5_model.json`, `e5b_params.json` |
+| Code design-space figure | `e5b_params.py`, `make_figures.py` | `e5b_params.json`, `figures/f_codes.pdf` |
 | Reliability figure | `e5c_reliability.py` | `e5c_reliability.json` |
 | Ablation figure | `e11_ablation.py`, `e3_v1_attack.py` | `e11_ablation.json` |
 | Modelling attack | `e6_ml.py` | `e6_ml.json` |

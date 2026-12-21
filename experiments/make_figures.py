@@ -122,3 +122,17 @@ for dr, col, mk in (("DR5 (SF7)", BL, "o"), ("DR0 (SF12)", OR, "s")):
     ax.plot(n, [r["multicast_dutycycle_days"] for r in rr], marker=mk, color=col, lw=1.2, ms=3.5, ls="--", mfc="white", label=f"PUF-SFAD multicast, {dr.split(chr(40))[1][:-1]}")
 ax.set_xscale("log"); ax.set_yscale("log"); ax.set(xlabel="Devices in the fleet", ylabel="Gateway airtime at 1% duty (days)")
 fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2, fontsize=7, columnspacing=.8, handlelength=2.2); out(fig, "f_fleet")
+
+# --- code design space: residual entropy versus worst-board failure under stress
+cs = R("e5b_params")["codes"]
+fig, ax = plt.subplots(figsize=(3.45, 2.3))
+for c in cs:
+    chosen = c["k"] == 47
+    ax.scatter(c["residual_iid"], max(c["fail_raw10"], 1e-12), s=46 if chosen else 22, marker="*" if chosen else "o",
+               color=OR if chosen else BL, edgecolor="k" if chosen else "none", lw=.5, zorder=3 if chosen else 2)
+    if c["k"] in (171, 131, 99, 87, 71, 63, 47):
+        ax.annotate(f'({c["k"]},{c["t"]})x{c["blocks"]}', (c["residual_iid"], max(c["fail_raw10"], 1e-12)), textcoords="offset points",
+                    xytext=(5, -9) if c["k"] != 47 else (6, 4), fontsize=7, color=OR if chosen else "k")
+ax.axvline(128, color=GY, ls="--", lw=.9); ax.text(130, 2e-5, "128-bit floor", fontsize=7, color=GY, rotation=90, va="bottom")
+ax.set_yscale("log"); ax.set(xlabel="Residual min-entropy (bits)", ylabel="Key failure, raw BER 10 %", xlim=(120, 260), ylim=(1e-5, 2))
+out(fig, "f_codes")
