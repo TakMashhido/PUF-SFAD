@@ -298,6 +298,58 @@ def lifecycle():
     s.save()
 
 
+# ======================================================================= 5. LoRaWAN mapping
+def lorawan():
+    s = SVG("lorawan", 1032, 500, "PUF-SFAD on LoRaWAN",
+            "Left: in a fixed cell, devices are grouped by downlink data rate into Class C multicast sessions; inside a session the "
+            "gateway sends due unicast handshake frames first and coded fragments otherwise, each followed by the duty-cycle off-time, "
+            "and devices place their uplinks in the gateway's idle time. Right: a gateway on a vehicle passes the devices repeatedly; "
+            "fragments are identical for every device, so a device keeps what it heard on earlier passes.", DOUBLE_PT)
+    s.zone(16, 22, 616, 432, "A  FIXED GATEWAY, ONE SESSION PER DATA RATE", icon="antenna")
+    s.zone(648, 22, 368, 432, "B  MOBILE GATEWAY", icon="sync")
+    x = 40; widths = (54, 64, 84, 104, 128, 150); y0 = 60
+    for sf, w in zip(range(7, 13), widths):
+        kind = "focal" if sf == 9 else "store"; fill, stroke, sw = KIND[kind]
+        s.nodes.append(f'<rect x="{x}" y="{y0}" width="{w-6}" height="34" rx="5" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
+        s.text(x + (w - 6) / 2, y0 + 22, f"SF{sf}", 7.6, INK if sf == 9 else MUTED, SANS, "middle", 700, layer=s.nodes)
+        x += w
+    s.path(f"M 40,{y0+50} H {x-8}", MUTED); s.label((40 + x) / 2, y0 + 50, "sessions in turn; each device joins its own", SOFT, pt=7.2)
+    s.path(f"M {40+168+39},{y0+36} V {y0+62} Q {40+168+39},{y0+70} {40+168+31},{y0+70} H 48 Q 40,{y0+70} 40,{y0+78} V 146", ACCENT, dashed=True, marker="arrow-accent")
+    zx0, zx1 = 40, 606; gy, dy = 170, 296
+    s.text(zx0 + 14, gy - 12, "GATEWAY  27 dBm, 10 % duty", 7.4, SOFT, MONO, layer=s.nodes)
+    s.arrows.append(f'<line x1="{zx0}" y1="{gy+36}" x2="{zx1}" y2="{gy+36}" stroke="{RULE}" stroke-width="1"/>')
+    s.arrows.append(f'<line x1="{zx0}" y1="{dy+36}" x2="{zx1}" y2="{dy+36}" stroke="{RULE}" stroke-width="1"/>')
+    seq = ["U", "U", "F", "F", "F", "U", "F", "F"]; xx = zx0; W = 34
+    for k, f in enumerate(seq):
+        col, tint = (ACCENT, ACCENT_TINT) if f == "U" else (LINK, LINK_TINT)
+        s.nodes.append(f'<rect x="{xx}" y="{gy}" width="{W}" height="34" rx="3" fill="{tint}" stroke="{col}" stroke-width="1.3"/>')
+        s.text(xx + W / 2, gy + 22, "m2" if f == "U" else "F", 7.2, col, SANS, "middle", 700, layer=s.nodes)
+        if k < len(seq) - 1: s.zones.append(f'<rect x="{xx+W+3}" y="{gy+7}" width="{70-W-6}" height="20" rx="3" fill="rgba(31,36,48,0.06)"/>')
+        xx += 70
+    s.label(zx0 + 210 + W + 33, gy - 8, "off-time 9 T", SOFT, pt=7.0)
+    for ux, w, t in ((zx0 + 88, 44, "m1"), (zx0 + 420, 44, "m3")):
+        s.nodes.append(f'<rect x="{ux}" y="{dy}" width="{w}" height="34" rx="3" fill="{STORE}" stroke="{MUTED}" stroke-width="1.2"/>')
+        s.text(ux + w / 2, dy + 22, t, 7.2, INK, SANS, "middle", 700, layer=s.nodes)
+    s.path(f"M {zx0+110},{dy-2} V {gy+42}", MUTED); s.path(f"M {zx0+442},{dy-2} V {gy+42}", MUTED)
+    s.path(f"M {zx0+367},{gy+40} V {dy+30}", ACCENT, marker="arrow-accent"); s.label(zx0 + 367, dy + 10, "k_fw", ACCENT, pt=7.0)
+    s.label(zx0 + 238, gy + 82, "uplinks in the idle gaps", SOFT, pt=7.0)
+    s.text(zx0 + 14, dy + 58, "DEVICE  own uplink data rate, 1 % duty, Class C", 7.4, SOFT, MONO, layer=s.nodes)
+    s.note(zx0, 368, 566, ["a due handshake frame goes first, otherwise a coded fragment (TS004);",
+                            "the device leaves Class C once it holds the image and k_fw"], MUTED, STORE, pt=7.2)
+    ry, cx = 262, 820
+    s.zones.append(f'<circle cx="{cx}" cy="{ry}" r="92" fill="{LINK_TINT}" fill-opacity="0.55" stroke="{LINK}" stroke-width="1" stroke-dasharray="5,4"/>')
+    s.arrows.append(f'<line x1="668" y1="{ry}" x2="998" y2="{ry}" stroke="{INK}" stroke-width="2.2"/>')
+    s.arrows.append(f'<line x1="668" y1="{ry}" x2="998" y2="{ry}" stroke="{PAPER}" stroke-width="0.9" stroke-dasharray="8,8"/>')
+    s.node(cx - 34, ry - 22, 68, 44, "", kind="external", icon="gateway", align="center")
+    for (px_, py_, inr) in ((690, 214, False), (776, 210, True), (868, 206, True), (968, 214, False), (742, 306, True), (896, 312, True), (984, 306, False)):
+        s.icon("chip", px_ - 11, py_ - 11, 22, ACCENT if inr else SOFT)
+    s.path(f"M {cx+18},{ry+106} H {cx+110}", LINK, marker="arrow-link"); s.label(cx + 64, ry + 120, "pass k", LINK, pt=7.0)
+    s.path(f"M {cx-18},{ry+106} H {cx-110}", MUTED, dashed=True); s.label(cx - 64, ry + 120, "pass k+1", SOFT, pt=7.0)
+    s.note(664, 56, 338, ["identical coded fragments are kept", "across passes, in any order;", "a handshake resumes on the next contact"], LINK, LINK_TINT, pt=7.2, head="Contact-tolerant")
+    s.note(664, 392, 338, ["per-device images: every device needs", "its own long contact"], MUTED, STORE, pt=7.2)
+    s.legend(482, [("link", "coded fragment, multicast"), ("accent", "per-device handshake frame"), ("arrow", "device uplink"), ("external", "gateway range")])
+    s.save()
+
 def check(svg_text):
     """Report text that overruns its box and label masks that overlap a node (connector rule 6)."""
     import re
@@ -312,6 +364,6 @@ def check(svg_text):
 
 
 if __name__ == "__main__":
-    for f in (architecture, protocol, pipeline, lifecycle): f()
-    for n in ("architecture", "protocol", "pipeline", "lifecycle"): print(n, "overlaps:", check((SRC / f"{n}.svg").read_text()))
+    for f in (architecture, protocol, pipeline, lifecycle, lorawan): f()
+    for n in ("architecture", "protocol", "pipeline", "lifecycle", "lorawan"): print(n, "overlaps:", check((SRC / f"{n}.svg").read_text()))
     print("written", sorted(p.name for p in OUT.glob("d_*.pdf")))
