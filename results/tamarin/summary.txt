@@ -1,5 +1,5 @@
 summary of summaries:
-analyzed: formal/v1_submitted.spthy
+analyzed: formal/nonce_hkdf.spthy
   executable (exists-trace): verified (8 steps)
   secrecy_no_compromise (all-traces): verified (9 steps)
   forward_secrecy (all-traces): falsified - found trace (9 steps)
@@ -9,7 +9,21 @@ analyzed: formal/v1_submitted.spthy
   injective_installation (all-traces): falsified - found trace (12 steps)
 ==============================================================================
 summary of summaries:
-analyzed: formal/v2_core.spthy
+analyzed: formal/pufsfad_core_mm.spthy
+  executable (exists-trace): verified (12 steps)
+  request_authentication (all-traces): verified (16 steps)
+  forward_secrecy_device (all-traces): verified (85 steps)
+  forward_secrecy_server (all-traces): verified (30 steps)
+  firmware_confidentiality (all-traces): verified (23 steps)
+  confidentiality_exception_is_real (exists-trace): verified (25 steps)
+  injective_agreement_device (all-traces): verified (85 steps)
+  injective_agreement_server (all-traces): verified (165 steps)
+  vendor_origin (all-traces): verified (8 steps)
+  rotation_authentic (all-traces): verified (133 steps)
+  rotated_key_secrecy (all-traces): verified (7 steps)
+==============================================================================
+summary of summaries:
+analyzed: formal/pufsfad_core.spthy
   executable (exists-trace): verified (10 steps)
   request_authentication (all-traces): verified (16 steps)
   forward_secrecy_device (all-traces): verified (77 steps)
@@ -23,7 +37,7 @@ analyzed: formal/v2_core.spthy
   rotated_key_secrecy (all-traces): verified (7 steps)
 ==============================================================================
 summary of summaries:
-analyzed: formal/v2_fuse.spthy
+analyzed: formal/pufsfad_fuse.spthy
   secure_updates_work (exists-trace): verified (16 steps)
   legacy_updates_work (exists-trace): verified (8 steps)
   fuse_monotone (all-traces): verified (53 steps)
@@ -31,27 +45,13 @@ analyzed: formal/v2_fuse.spthy
   no_downgrade_after_erase (all-traces): verified (8 steps)
 ==============================================================================
 summary of summaries:
-analyzed: formal/v2_helper.spthy
+analyzed: formal/pufsfad_helper.spthy
   executable (exists-trace): verified (6 steps)
   helper_integrity (all-traces): verified (14 steps)
   root_secrecy (all-traces): verified (20 steps)
 ==============================================================================
 summary of summaries:
-analyzed: formal/v2_rollback.spthy
+analyzed: formal/pufsfad_rollback.spthy
   executable (exists-trace): verified (7 steps)
   no_rollback (all-traces): verified (28 steps)
-==============================================================================
-summary of summaries:
-analyzed: formal/v2_core_mm.spthy
-  executable (exists-trace): verified (12 steps)
-  request_authentication (all-traces): verified (16 steps)
-  forward_secrecy_device (all-traces): verified (85 steps)
-  forward_secrecy_server (all-traces): verified (30 steps)
-  firmware_confidentiality (all-traces): verified (23 steps)
-  confidentiality_exception_is_real (exists-trace): verified (25 steps)
-  injective_agreement_device (all-traces): verified (85 steps)
-  injective_agreement_server (all-traces): verified (165 steps)
-  vendor_origin (all-traces): verified (8 steps)
-  rotation_authentic (all-traces): verified (133 steps)
-  rotated_key_secrecy (all-traces): verified (7 steps)
 ==============================================================================

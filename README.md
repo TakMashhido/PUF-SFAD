@@ -28,7 +28,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 
 | Result | Value | Source |
 |---|---|---|
-| Root key recovered from public helper data, conventional Rep+RS extractor | 45 of 84 boards | [`e3_v1_attack.json`](results/e3_v1_attack.json) |
+| Root key recovered from public helper data, conventional Rep+RS extractor | 45 of 84 boards | [`e3_helper_attack.json`](results/e3_helper_attack.json) |
 | Selected bits: inter-board Hamming distance | 49.98 % (raw cells: 33.07 %) | [`e1_characterize.json`](results/e1_characterize.json) |
 | SP 800-90B IID track at the calibrated stride | 6 of 6 samples pass, min-entropy 0.996 bit/bit | [`e5b_params.json`](results/e5b_params.json) |
 | Key reconstructions on held-out readouts | 20,772 keys, 0 failures (95 % bound 1.4e-4) | [`e5c_reliability.json`](results/e5c_reliability.json) |
@@ -53,15 +53,14 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 ├── netsim/          ns-3 scenario used to cross-check the LoRaWAN model
 ├── experiments/     One script per experiment (e1 to e19), the LoRaWAN simulator (lorasim.py),
 │                    figure and number generators
-├── formal/          Tamarin models of the earlier design, PUF-SFAD and its manifest-multicast variant
+├── formal/          Tamarin models of PUF-SFAD, its manifest-multicast variant and a nonce-HKDF baseline
 ├── tests/           Known-answer, interoperability and protocol tests
 ├── diagrams/        Generator for the five schematics (vector PDF, SVG, HTML)
 ├── data/            Provenance and download script for the SRAM corpus
 ├── results/         Every JSON result, cached ns-3 runs, SP 800-90B reports, Tamarin proofs, figures
 ├── docs/            Method, protocol and reproduction notes; README images
 ├── environment/     Pinned Python requirements and the SP 800-90B container
-├── scripts/         Tool setup (including ns-3), full pipeline, proofs
-└── legacy/          The earlier simulation, kept for reference (see its README)
+└── scripts/         Tool setup (including ns-3), full pipeline, proofs
 ```
 
 ## Quick start
@@ -110,7 +109,7 @@ Five schemes are compared on the same cells: signed plaintext multicast (no conf
 |---|---|---|
 | `e1_characterize.py` | Uniqueness, reliability, bias and spatial correlation of real SRAM | `e1_characterize.json` |
 | `e2_*` | NIST SP 800-90B estimators and IID tests, including stride replication | `sp80090b/` |
-| `e3_v1_attack.py` | Helper-data-only key recovery against a Rep+RS code offset | `e3_v1_attack.json` |
+| `e3_helper_attack.py` | Helper-data-only key recovery against a Rep+RS code offset | `e3_helper_attack.json` |
 | `e5_model.py`, `e5b_params.py` | Cell reliability model; code selection under an entropy budget | `e5_model.json`, `e5b_params.json` |
 | `e5c_reliability.py` | Shipped decoder on every real word; Monte Carlo waterfall | `e5c_reliability.json` |
 | `e6_ml.py` | Modelling attack with learned classifiers across boards | `e6_ml.json` |
@@ -128,9 +127,9 @@ Five schemes are compared on the same cells: signed plaintext multicast (no conf
 
 ## Formal verification
 
-All lemmas for PUF-SFAD and its manifest-multicast variant are verified with Tamarin 1.12. The same compromise model falsifies the corresponding properties of the earlier nonce-based design. Proof outputs are in [`results/tamarin/`](results/tamarin/).
+All lemmas for PUF-SFAD and its manifest-multicast variant are verified with Tamarin 1.12. The same compromise model falsifies the corresponding properties of a nonce-HKDF baseline that keeps the root key on the server. Proof outputs are in [`results/tamarin/`](results/tamarin/).
 
-| Property | Earlier design | PUF-SFAD | Manifest multicast |
+| Property | Nonce-HKDF baseline | PUF-SFAD | Manifest multicast |
 |---|:-:|:-:|:-:|
 | Firmware confidentiality, including a database breach | falsified | verified | verified |
 | Request authentication and injective agreement | falsified | verified | verified |

@@ -28,10 +28,10 @@ for a, d, t in ((ax[0], z["raw_acf"], "(a) Raw cells"), (ax[1], z["edp_acf"], "(
     d = d[:32, :32].copy(); d[0, 0] = np.nan; im = a.imshow(d, cmap="RdBu_r", vmin=-.4, vmax=.4, interpolation="nearest", origin="lower"); a.set_title(t, fontsize=8.5); a.set(xlabel="Column lag", xticks=[0, 16, 31], yticks=[0, 16, 31])
 ax[0].set_ylabel("Row lag"); fig.colorbar(im, ax=ax, label="Autocorrelation", shrink=.95); out(fig, "f_acf")
 
-e = R("e3_v1_attack"); dev = np.abs(e3["bias"] - .5).mean(1) + .5; ok = e3["ok"] > 0
+e = R("e3_helper_attack"); dev = np.abs(e3["bias"] - .5).mean(1) + .5; ok = e3["ok"] > 0
 fig, ax = plt.subplots(figsize=(3.45, 1.85))
 ax.scatter(dev[ok], e3["acc"][ok], s=15, marker="o", color=OR, label=f"root key recovered ({ok.sum()} boards)"); ax.scatter(dev[~ok], e3["acc"][~ok], s=17, marker="x", color=BL, lw=1, label=f"not recovered ({(~ok).sum()} boards)")
-ax.set(xlabel="Mean cell bias of the board", ylabel="Code bits read\nfrom helper data", ylim=(.9, 1.005)); ax.legend(loc="lower right"); out(fig, "f_v1attack")
+ax.set(xlabel="Mean cell bias of the board", ylabel="Code bits read\nfrom helper data", ylim=(.9, 1.005)); ax.legend(loc="lower right"); out(fig, "f_helper_attack")
 
 r = R("e5c_reliability"); h = np.load(RESULTS / "e5c_hist.npy"); mc = r["monte_carlo"]
 fig, ax = plt.subplots(1, 2, figsize=(3.45, 1.95)); k = np.arange(50)
@@ -59,7 +59,7 @@ for q in names:
     x = Bs[q]; img, sha, ec, dh = x["image_gcm_hash"], x["sha256_image"], x["ecdsa_verify"], x["x25519"]
     rfe = x["fe_masked"] - 4 * x["bch_decode"]                      # masked reproduction without its four decodings (keeps one encoding per block)
     comp[q] = dict(signed_plaintext=ec + sha, suit_aeskw=ec + x["aes_kw"] + img, suit_esdh=ec + dh + x["hkdf"] + x["aes_kw"] + img,
-                   submitted=x["fe_plain"] + x["hkdf"] + img, reverse_fe=parts[q]["total"] - parts[q]["fe"] + rfe, ours=parts[q]["total"],
+                   nonce_hkdf=x["fe_plain"] + x["hkdf"] + img, reverse_fe=parts[q]["total"] - parts[q]["fe"] + rfe, ours=parts[q]["total"],
                    decoder=4 * x["bch_decode"], decoder_share=4 * x["bch_decode"] / parts[q]["total"], fe_share=parts[q]["fe"] / parts[q]["total"])
 save("e9_comparison", dict(parts=parts, schemes=comp, ms=dict(m0=parts["m0"]["total"] / 133e3, m3=parts["m3"]["total"] / 32e3, m4=parts["m4"]["total"] / 64e3),
      energy_mJ_stm32l152_datasheet={k: v * 195e-6 / 1e6 * 3.0 * 1e3 for k, v in comp["m3"].items() if "share" not in k}))

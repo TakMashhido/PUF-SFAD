@@ -4,7 +4,7 @@ PUF-SFAD regenerates a device-unique static key from SRAM power-up values, and k
 
 ## Why raw SRAM cannot be used directly
 
-On the STM32L152RE, cells in the two 32-bit halves of each 64-bit word settle to one with probability 0.78 and 0.20 ([`e1_characterize.json`](../results/e1_characterize.json)). A code-offset extractor `P = R xor C` over such cells publishes a biased vote on every code bit. An attacker who knows only `P` and the bias profile of the chip family recovers the root key of a repetition plus Reed-Solomon design on 45 of 84 boards ([`e3_v1_attack.json`](../results/e3_v1_attack.json)).
+On the STM32L152RE, cells in the two 32-bit halves of each 64-bit word settle to one with probability 0.78 and 0.20 ([`e1_characterize.json`](../results/e1_characterize.json)). A code-offset extractor `P = R xor C` over such cells publishes a biased vote on every code bit. An attacker who knows only `P` and the bias profile of the chip family recovers the root key of a repetition plus Reed-Solomon design on 45 of 84 boards ([`e3_helper_attack.json`](../results/e3_helper_attack.json)).
 
 ## Stable-pair selection
 

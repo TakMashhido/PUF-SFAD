@@ -31,7 +31,7 @@ for k, t in CODES:
                      cells_typical=255 * B / M["measured"]["E5"]["yield_mean"],
                      fail_mean=fail(B, t, p_mean), fail_worst=fail(B, t, p_worst), fail_raw7_5=fail(B, t, p_75),
                      fail_raw7_5_worst=fail(B, t, p_75w), fail_raw10=fail(B, t, p_10)))
-# claimed configuration of the original manuscript, for the reviewers' question
+# a single BCH(255,63) block: its message word caps the key at 63 bits
 orig = dict(code="BCH(255,63)", t=30, t_over_n=30 / 255, single_block_entropy_cap=63,
             fail_at_10_02=fail(1, 30, .1002), fail_at_16_67=fail(1, 30, .1667), fail_at_21_5=fail(1, 30, .215))
-save("e5b_params", dict(h_noniid=h, h_iid=iid, iid_verdicts=verdict, iid_passed=sum(verdict.values()), iid_samples=len(verdict), rate_iid=rate, rate_noniid=rate_non, p=dict(mean=p_mean, worst=p_worst, raw7_5=p_75, raw7_5_worst=p_75w, raw10=p_10), codes=rows, original=orig))
+save("e5b_params", dict(h_noniid=h, h_iid=iid, iid_verdicts=verdict, iid_passed=sum(verdict.values()), iid_samples=len(verdict), rate_iid=rate, rate_noniid=rate_non, p=dict(mean=p_mean, worst=p_worst, raw7_5=p_75, raw7_5_worst=p_75w, raw10=p_10), codes=rows, single_block=orig))

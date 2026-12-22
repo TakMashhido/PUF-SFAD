@@ -1,6 +1,6 @@
-"""E3: helper-data-only key recovery against the extractor of the original submission.
+"""E3: helper-data-only key recovery against a conventional code-offset extractor over raw cells.
 
-Original construction (public repository): Rep(15) + RS(255,195), P = R xor C, K = H(C).
+Construction: Rep(15) + RS(255,195), P = R xor C, K = H(C).
 The attacker sees only P. Because R is biased (the bias depends only on the word parity of
 the cell address, a property of the chip family), each repetition block of P reveals its code bit.
 """
@@ -39,7 +39,7 @@ ok, acc = attack(R, prof, T)
 sim = rng.integers(0, 2, (D, n), dtype=np.uint8)
 ok_s, acc_s = attack(sim, prof, 1)
 per_dev = ok > 0
-save("e3_v1_attack", dict(trials_per_device=T,
+save("e3_helper_attack", dict(trials_per_device=T,
     codebit_accuracy=dict(mean=acc.mean(), min=acc.min()),
     keys_recovered=int(ok.sum()), keys_total=D * T, success_rate=ok.sum() / (D * T),
     devices_broken_at_least_once=int(per_dev.sum()), devices_always=int((ok == T).sum()), devices=D,

@@ -1,4 +1,4 @@
-theory PUFSFAD_v2_mm
+theory PUFSFAD_core
 
 begin
 
@@ -43,7 +43,6 @@ rule (modulo E) Release:
   --[ Released( ~fw ) ]->
    [
    !Rel( ~fw, ~kf, <'manifest', h(~fw)>, sign(<'manifest', h(~fw)>, v) ),
-   Out( <<'manifest', h(~fw)>, sign(<'manifest', h(~fw)>, v)> ),
    Out( senc(~fw, ~kf) )
    ]
 
@@ -128,7 +127,8 @@ rule (modulo E) S1:
   ]->
    [
    Out( <'g'^~y, 
-         senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), h(m), kf>,
+         senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), m, sig, kf
+              >,
               h(<'k2', h(<'k1', X^~s, pkD^~s>), X^~y, pkD^~y>))
         >
    ),
@@ -154,7 +154,8 @@ rule (modulo E) S1:
     ]->
      [
      Out( <'g'^~y, 
-           senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), h(m), kf>,
+           senc(<'m2', h(<'t2', h(<'t1', id, pkD, 'g'^~s, X>), 'g'^~y>), m, sig, kf
+                >,
                 h(<'k2', h(<'k1', z, z.1>), z.2, z.3>))
           >
      ),
@@ -605,9 +606,9 @@ rule (modulo E) S1:
 
 rule (modulo E) D2:
    [
-   D( id, ~d, ~e, t1, k1 ), In( <<'manifest', h(fw)>, sig> ),
+   D( id, ~d, ~e, t1, k1 ),
    In( <Y, 
-        senc(<'m2', h(<'t2', t1, Y>), h(<'manifest', h(fw)>), kf>,
+        senc(<'m2', h(<'t2', t1, Y>), <'manifest', h(fw)>, sig, kf>,
              h(<'k2', k1, Y^~e, Y^~d>))
        >
    ),
@@ -628,9 +629,9 @@ rule (modulo E) D2:
   /*
   rule (modulo AC) D2:
      [
-     D( id, ~d, ~e, t1, k1 ), In( <<'manifest', h(fw)>, sig> ),
+     D( id, ~d, ~e, t1, k1 ),
      In( <Y, 
-          senc(<'m2', h(<'t2', t1, Y>), h(<'manifest', h(fw)>), kf>,
+          senc(<'m2', h(<'t2', t1, Y>), <'manifest', h(fw)>, sig, kf>,
                h(<'k2', k1, z, z.1>))
          >
      ),
@@ -1112,31 +1113,25 @@ solve( S( id, fw, k, t ) ▶₀ #i )
                    h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
          ) @ #vk )
     case D2
-    solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.10 )
-      case Release
-      solve( !KU( senc(<'m2', 
-                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
-                        h(<'manifest', h(~fw.1)>), kf.1>,
-                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
-             ) @ #vk.13 )
-        case S1
-        solve( !KU( ~id ) @ #vk.5 )
+    solve( !KU( senc(<'m2', 
+                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
+                      <'manifest', h(fw.1)>, sign(<'manifest', h(fw.1)>, ~v), kf.1>,
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
+           ) @ #vk.8 )
+      case S1
+      solve( !KU( ~id ) @ #vk.3 )
+        case D1
+        solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>)>,
+                         h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>))
+               ) @ #vk.7 )
           case D1
-          solve( !KU( senc(<'m1', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>)>,
-                           h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>))
-                 ) @ #vk.9 )
-            case D1
-            solve( !KU( h(~fw) ) @ #vk.12 )
+          solve( !KU( 'g'^~y ) @ #vk.8 )
+            case S1
+            solve( !KU( senc(~fw, ~kf) ) @ #vk.9 )
               case Release
-              solve( !KU( 'g'^~y ) @ #vk.13 )
-                case S1
-                solve( !KU( senc(~fw, ~kf) ) @ #vk.14 )
-                  case Release
-                  solve( !KU( 'g'^~e ) @ #vk.13 )
-                    case D1
-                    SOLVED // trace found
-                  qed
-                qed
+              solve( !KU( 'g'^~e ) @ #vk.9 )
+                case D1
+                SOLVED // trace found
               qed
             qed
           qed
@@ -1224,57 +1219,139 @@ guarded formula characterizing all counter-examples:
 simplify
 solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
   case D1
-  solve( !VPk( pk(x) ) ▶₄ #i )
+  solve( !VPk( pk(x) ) ▶₃ #i )
     case Vendor
-    solve( !Silicon( ~id, r, ~d ) ▶₅ #i )
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
       case Enroll
-      solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.4 )
-        case Release
-        solve( !KU( senc(<'m2', 
-                          h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
-                          h(<'manifest', h(~fw)>), kf>,
-                         h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
-               ) @ #vk.7 )
-          case S1
-          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                         'g'^(~d*~y)>)
-                 ) @ #vk.9 )
-            case c_h
-            solve( !KU( 'g'^(~e*~y) ) @ #vk.20 )
-              case D1
-              by solve( !KU( ~y ) @ #vk.22 )
-            next
-              case S1
-              by solve( !KU( ~e ) @ #vk.22 )
-            next
-              case c_exp
-              by solve( !KU( ~e ) @ #vk.24 )
-            qed
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
+        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                       'g'^(~d*~y)>)
+               ) @ #vk.4 )
+          case c_h
+          solve( !KU( 'g'^(~e*~y) ) @ #vk.15 )
+            case D1
+            by solve( !KU( ~y ) @ #vk.17 )
+          next
+            case S1
+            by solve( !KU( ~e ) @ #vk.17 )
+          next
+            case c_exp
+            by solve( !KU( ~e ) @ #vk.19 )
           qed
-        next
-          case c_senc
-          solve( !KU( senc(~fw, kf) ) @ #vk.8 )
+        qed
+      next
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
+          solve( !KU( senc(~fw, kf) ) @ #vk.4 )
             case Release
-            solve( !KU( ~kf ) @ #vk.16 )
-              case S1
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.6 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
+                     ) @ #vk.11 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.34 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.34 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.36 )
+                qed
+              next
+                case c_h
+                solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                 h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                       ) @ #vk.21 )
+                  case D1
+                  solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                 'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~e.1) ) @ #vk.37 )
+                      case D1
+                      by solve( !KU( ~y ) @ #vk.39 )
+                    next
+                      case S1
+                      by solve( !KU( ~e.1 ) @ #vk.39 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.41 )
+                    qed
+                  qed
+                next
+                  case c_senc
+                  solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~d.1) ) @ #vk.41 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.42 )
+                    next
+                      case S1
+                      solve( !KU( ~d.1 ) @ #vk.42 )
+                        case Enroll
+                        solve( !KU( ~r.1 ) @ #vk.43 )
+                          case Reveal_Silicon
+                          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.33 )
+                            case c_h
+                            solve( !KU( 'g'^(~e*~s) ) @ #vk.47 )
+                              case D1
+                              solve( !KU( ~s ) @ #vk.49 )
+                                case Reveal_Server
+                                by contradiction /* from formulas */
+                              qed
+                            next
+                              case ServerKey
+                              by solve( !KU( ~e ) @ #vk.49 )
+                            next
+                              case c_exp
+                              by solve( !KU( ~e ) @ #vk.51 )
+                            qed
+                          qed
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_senc
+            solve( !KU( ~fw ) @ #vk.22 )
+              case Release
               solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
-                     ) @ #vk.10 )
+                     ) @ #vk.8 )
                 case c_h
                 solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                       ) @ #vk.15 )
+                       ) @ #vk.12 )
                   case D2
                   by contradiction /* cyclic */
                 next
                   case S1
-                  solve( !KU( 'g'^(~e*~y) ) @ #vk.28 )
+                  solve( !KU( 'g'^(~e*~y) ) @ #vk.29 )
                     case D1
-                    by solve( !KU( ~y ) @ #vk.35 )
+                    by solve( !KU( ~y ) @ #vk.36 )
                   next
                     case S1
-                    by solve( !KU( ~e ) @ #vk.35 )
+                    by solve( !KU( ~e ) @ #vk.36 )
                   next
                     case c_exp
-                    by solve( !KU( ~e ) @ #vk.37 )
+                    by solve( !KU( ~e ) @ #vk.38 )
                   qed
                 next
                   case c_h
@@ -1286,15 +1363,15 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
                                    'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
                            ) @ #vk.24 )
                       case c_h
-                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.38 )
+                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.39 )
                         case D1
-                        by solve( !KU( ~y ) @ #vk.40 )
+                        by solve( !KU( ~y ) @ #vk.41 )
                       next
                         case S1
-                        by solve( !KU( ~e.1 ) @ #vk.40 )
+                        by solve( !KU( ~e.1 ) @ #vk.41 )
                       next
                         case c_exp
-                        by solve( !KU( ~y ) @ #vk.42 )
+                        by solve( !KU( ~y ) @ #vk.43 )
                       qed
                     qed
                   next
@@ -1302,124 +1379,36 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
                     solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
                            ) @ #vk.24 )
                       case c_h
-                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.42 )
+                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.43 )
                         case Enroll
-                        by solve( !KU( ~y ) @ #vk.43 )
+                        by solve( !KU( ~y ) @ #vk.44 )
                       next
                         case S1
-                        solve( !KU( ~d.1 ) @ #vk.43 )
+                        solve( !KU( ~d.1 ) @ #vk.44 )
                           case Enroll
-                          solve( !KU( ~r.1 ) @ #vk.44 )
+                          solve( !KU( ~r.1 ) @ #vk.45 )
                             case Reveal_Silicon
-                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.34 )
+                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.35 )
                               case c_h
-                              solve( !KU( 'g'^(~e*~s) ) @ #vk.48 )
+                              solve( !KU( 'g'^(~e*~s) ) @ #vk.49 )
                                 case D1
-                                solve( !KU( ~s ) @ #vk.50 )
+                                solve( !KU( ~s ) @ #vk.51 )
                                   case Reveal_Server
                                   by contradiction /* from formulas */
                                 qed
                               next
                                 case ServerKey
-                                by solve( !KU( ~e ) @ #vk.50 )
+                                by solve( !KU( ~e ) @ #vk.51 )
                               next
                                 case c_exp
-                                by solve( !KU( ~e ) @ #vk.52 )
+                                by solve( !KU( ~e ) @ #vk.53 )
                               qed
                             qed
                           qed
                         qed
                       next
                         case c_exp
-                        by solve( !KU( ~y ) @ #vk.45 )
-                      qed
-                    qed
-                  qed
-                qed
-              qed
-            qed
-          next
-            case c_senc
-            solve( !KU( ~fw ) @ #vk.17 )
-              case Release
-              solve( !KU( ~kf.1 ) @ #vk.18 )
-                case S1
-                solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
-                       ) @ #vk.11 )
-                  case c_h
-                  solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                         ) @ #vk.15 )
-                    case D2
-                    by contradiction /* cyclic */
-                  next
-                    case S1
-                    solve( !KU( 'g'^(~e*~y) ) @ #vk.30 )
-                      case D1
-                      by solve( !KU( ~y ) @ #vk.37 )
-                    next
-                      case S1
-                      by solve( !KU( ~e ) @ #vk.37 )
-                    next
-                      case c_exp
-                      by solve( !KU( ~e ) @ #vk.39 )
-                    qed
-                  next
-                    case c_h
-                    solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
-                                     h(<'k1', z.2, 'g'^(~s*~d.1)>))
-                           ) @ #vk.24 )
-                      case D1
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
-                                     'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
-                             ) @ #vk.26 )
-                        case c_h
-                        solve( !KU( 'g'^(~y*~e.1) ) @ #vk.40 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.42 )
-                        next
-                          case S1
-                          by solve( !KU( ~e.1 ) @ #vk.42 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~y ) @ #vk.44 )
-                        qed
-                      qed
-                    next
-                      case c_senc
-                      solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
-                             ) @ #vk.26 )
-                        case c_h
-                        solve( !KU( 'g'^(~y*~d.1) ) @ #vk.44 )
-                          case Enroll
-                          by solve( !KU( ~y ) @ #vk.45 )
-                        next
-                          case S1
-                          solve( !KU( ~d.1 ) @ #vk.45 )
-                            case Enroll
-                            solve( !KU( ~r.1 ) @ #vk.46 )
-                              case Reveal_Silicon
-                              solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.36 )
-                                case c_h
-                                solve( !KU( 'g'^(~e*~s) ) @ #vk.50 )
-                                  case D1
-                                  solve( !KU( ~s ) @ #vk.52 )
-                                    case Reveal_Server
-                                    by contradiction /* from formulas */
-                                  qed
-                                next
-                                  case ServerKey
-                                  by solve( !KU( ~e ) @ #vk.52 )
-                                next
-                                  case c_exp
-                                  by solve( !KU( ~e ) @ #vk.54 )
-                                qed
-                              qed
-                            qed
-                          qed
-                        next
-                          case c_exp
-                          by solve( !KU( ~y ) @ #vk.47 )
-                        qed
+                        by solve( !KU( ~y ) @ #vk.46 )
                       qed
                     qed
                   qed
@@ -1427,69 +1416,45 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
               qed
             qed
           qed
-        qed
-      next
-        case c_sign
-        solve( !KU( ~v ) @ #vk.10 )
-          case Reveal_Vendor
-          solve( !KU( senc(<'m2', 
-                            h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
-                            h(<'manifest', h(fw)>), kf>,
-                           h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
-                 ) @ #vk.8 )
-            case S1
-            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                           'g'^(~d*~y)>)
-                   ) @ #vk.10 )
-              case c_h
-              solve( !KU( 'g'^(~e*~y) ) @ #vk.21 )
-                case D1
-                by solve( !KU( ~y ) @ #vk.23 )
-              next
-                case S1
-                by solve( !KU( ~e ) @ #vk.23 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.25 )
-              qed
-            qed
-          next
-            case c_senc
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
             solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
-                   ) @ #vk.10 )
+                   ) @ #vk.7 )
               case c_h
               solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                     ) @ #vk.14 )
+                     ) @ #vk.12 )
                 case D2
                 by contradiction /* cyclic */
               next
                 case S1
-                solve( !KU( 'g'^(~e*~y) ) @ #vk.23 )
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
                   case D1
-                  by solve( !KU( ~y ) @ #vk.30 )
+                  by solve( !KU( ~y ) @ #vk.29 )
                 next
                   case S1
-                  by solve( !KU( ~e ) @ #vk.30 )
+                  by solve( !KU( ~e ) @ #vk.29 )
                 next
                   case c_exp
-                  by solve( !KU( ~e ) @ #vk.32 )
+                  by solve( !KU( ~e ) @ #vk.31 )
                 qed
               next
                 case c_h
-                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.22 )
+                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.21 )
                   case c_h
-                  solve( !KU( 'g'^(~e*~s) ) @ #vk.32 )
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.31 )
                     case D1
-                    solve( !KU( ~s ) @ #vk.34 )
+                    solve( !KU( ~s ) @ #vk.33 )
                       case Reveal_Server
                       by contradiction /* from formulas */
                     qed
                   next
                     case ServerKey
-                    by solve( !KU( ~e ) @ #vk.34 )
+                    by solve( !KU( ~e ) @ #vk.33 )
                   next
                     case c_exp
-                    by solve( !KU( ~e ) @ #vk.36 )
+                    by solve( !KU( ~e ) @ #vk.35 )
                   qed
                 qed
               qed
@@ -1521,42 +1486,19 @@ solve( S( id, fw, k, t ) ▶₀ #i )
                    h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
          ) @ #vk )
     case D2
-    solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.11 )
-      case Release
-      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                     'g'^(~d*~y)>)
-             ) @ #vk.2 )
-        case c_h
-        solve( !KU( 'g'^(~e*~y) ) @ #vk.21 )
-          case D1
-          by solve( !KU( ~y ) @ #vk.23 )
-        next
-          case S1
-          by solve( !KU( ~e ) @ #vk.23 )
-        next
-          case c_exp
-          by solve( !KU( ~e ) @ #vk.25 )
-        qed
-      qed
-    next
-      case c_sign
-      solve( !KU( ~v ) @ #vk.16 )
-        case Reveal_Vendor
-        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                       'g'^(~d*~y)>)
-               ) @ #vk.4 )
-          case c_h
-          solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
-            case D1
-            by solve( !KU( ~y ) @ #vk.24 )
-          next
-            case S1
-            by solve( !KU( ~e ) @ #vk.24 )
-          next
-            case c_exp
-            by solve( !KU( ~e ) @ #vk.26 )
-          qed
-        qed
+    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                   'g'^(~d*~y)>)
+           ) @ #vk.1 )
+      case c_h
+      solve( !KU( 'g'^(~e*~y) ) @ #vk.16 )
+        case D1
+        by solve( !KU( ~y ) @ #vk.18 )
+      next
+        case S1
+        by solve( !KU( ~e ) @ #vk.18 )
+      next
+        case c_exp
+        by solve( !KU( ~e ) @ #vk.20 )
       qed
     qed
   next
@@ -1765,9 +1707,9 @@ solve( !VSk( v ) ▶₀ #i )
                                   case split_case_1
                                   solve( !KU( X^~y.1 ) @ #vk.33 )
                                     case S1
-                                    solve( !KU( ~id ) @ #vk.25 )
+                                    solve( !KU( ~id ) @ #vk.24 )
                                       case D1
-                                      solve( !KU( ~id.1 ) @ #vk.29 )
+                                      solve( !KU( ~id.1 ) @ #vk.28 )
                                         case D1
                                         solve( !KU( 'g'^~e ) @ #vk.29 )
                                           case D1
@@ -1823,59 +1765,141 @@ guarded formula characterizing all counter-examples:
 simplify
 solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
   case D1
-  solve( !VPk( pk(x) ) ▶₄ #i )
+  solve( !VPk( pk(x) ) ▶₃ #i )
     case Vendor
-    solve( !Silicon( ~id, r, ~d ) ▶₅ #i )
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
       case Enroll
-      solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.4 )
-        case Release
-        solve( !KU( senc(<'m2', 
-                          h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
-                          h(<'manifest', h(~fw)>), kf>,
-                         h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
-               ) @ #vk.7 )
-          case S1
-          solve( (#m < #i)  ∥ (#i < #m) )
-            case case_1
-            solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
-                      h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
-                   ) ▶₀ #m )
-              case D1
-              by contradiction /* cyclic */
-            qed
-          next
-            case case_2
-            solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
-                      h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
-                   ) ▶₀ #m )
-              case D1
-              by contradiction /* cyclic */
-            qed
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
+        solve( (#m < #i)  ∥ (#i < #m) )
+          case case_1
+          solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
+                    h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
+                 ) ▶₀ #m )
+            case D1
+            by contradiction /* cyclic */
           qed
         next
-          case c_senc
-          solve( !KU( senc(~fw, kf) ) @ #vk.8 )
+          case case_2
+          solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
+                    h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
+                 ) ▶₀ #m )
+            case D1
+            by contradiction /* cyclic */
+          qed
+        qed
+      next
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
+          solve( !KU( senc(~fw, kf) ) @ #vk.4 )
             case Release
-            solve( !KU( ~kf ) @ #vk.16 )
-              case S1
-              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                   ) @ #vk.7 )
+              case c_h
+              solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
                      ) @ #vk.11 )
+                case D2
+                by contradiction /* cyclic */
+              next
+                case S1
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.27 )
+                  case D1
+                  by solve( !KU( ~y ) @ #vk.34 )
+                next
+                  case S1
+                  by solve( !KU( ~e ) @ #vk.34 )
+                next
+                  case c_exp
+                  by solve( !KU( ~e ) @ #vk.36 )
+                qed
+              next
+                case c_h
+                solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
+                                 h(<'k1', z.2, 'g'^(~s*~d.1)>))
+                       ) @ #vk.21 )
+                  case D1
+                  solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
+                                 'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~e.1) ) @ #vk.37 )
+                      case D1
+                      by solve( !KU( ~y ) @ #vk.39 )
+                    next
+                      case S1
+                      by solve( !KU( ~e.1 ) @ #vk.39 )
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.41 )
+                    qed
+                  qed
+                next
+                  case c_senc
+                  solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
+                         ) @ #vk.23 )
+                    case c_h
+                    solve( !KU( 'g'^(~y*~d.1) ) @ #vk.41 )
+                      case Enroll
+                      by solve( !KU( ~y ) @ #vk.42 )
+                    next
+                      case S1
+                      solve( !KU( ~d.1 ) @ #vk.42 )
+                        case Enroll
+                        solve( !KU( ~r.1 ) @ #vk.43 )
+                          case Reveal_Silicon
+                          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.33 )
+                            case c_h
+                            solve( !KU( 'g'^(~e*~s) ) @ #vk.47 )
+                              case D1
+                              solve( !KU( ~s ) @ #vk.49 )
+                                case Reveal_Server
+                                by contradiction /* from formulas */
+                              qed
+                            next
+                              case ServerKey
+                              by solve( !KU( ~e ) @ #vk.49 )
+                            next
+                              case c_exp
+                              by solve( !KU( ~e ) @ #vk.51 )
+                            qed
+                          qed
+                        qed
+                      qed
+                    next
+                      case c_exp
+                      by solve( !KU( ~y ) @ #vk.44 )
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case c_senc
+            solve( !KU( ~fw ) @ #vk.22 )
+              case Release
+              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
+                     ) @ #vk.9 )
                 case c_h
                 solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                       ) @ #vk.15 )
+                       ) @ #vk.12 )
                   case D2
                   by contradiction /* cyclic */
                 next
                   case S1
-                  solve( !KU( 'g'^(~e*~y) ) @ #vk.28 )
+                  solve( !KU( 'g'^(~e*~y) ) @ #vk.29 )
                     case D1
-                    by solve( !KU( ~y ) @ #vk.35 )
+                    by solve( !KU( ~y ) @ #vk.36 )
                   next
                     case S1
-                    by solve( !KU( ~e ) @ #vk.35 )
+                    by solve( !KU( ~e ) @ #vk.36 )
                   next
                     case c_exp
-                    by solve( !KU( ~e ) @ #vk.37 )
+                    by solve( !KU( ~e ) @ #vk.38 )
                   qed
                 next
                   case c_h
@@ -1887,15 +1911,15 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
                                    'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
                            ) @ #vk.24 )
                       case c_h
-                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.38 )
+                      solve( !KU( 'g'^(~y*~e.1) ) @ #vk.39 )
                         case D1
-                        by solve( !KU( ~y ) @ #vk.40 )
+                        by solve( !KU( ~y ) @ #vk.41 )
                       next
                         case S1
-                        by solve( !KU( ~e.1 ) @ #vk.40 )
+                        by solve( !KU( ~e.1 ) @ #vk.41 )
                       next
                         case c_exp
-                        by solve( !KU( ~y ) @ #vk.42 )
+                        by solve( !KU( ~y ) @ #vk.43 )
                       qed
                     qed
                   next
@@ -1903,124 +1927,36 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
                     solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
                            ) @ #vk.24 )
                       case c_h
-                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.42 )
+                      solve( !KU( 'g'^(~y*~d.1) ) @ #vk.43 )
                         case Enroll
-                        by solve( !KU( ~y ) @ #vk.43 )
+                        by solve( !KU( ~y ) @ #vk.44 )
                       next
                         case S1
-                        solve( !KU( ~d.1 ) @ #vk.43 )
+                        solve( !KU( ~d.1 ) @ #vk.44 )
                           case Enroll
-                          solve( !KU( ~r.1 ) @ #vk.44 )
+                          solve( !KU( ~r.1 ) @ #vk.45 )
                             case Reveal_Silicon
-                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.34 )
+                            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.35 )
                               case c_h
-                              solve( !KU( 'g'^(~e*~s) ) @ #vk.48 )
+                              solve( !KU( 'g'^(~e*~s) ) @ #vk.49 )
                                 case D1
-                                solve( !KU( ~s ) @ #vk.50 )
+                                solve( !KU( ~s ) @ #vk.51 )
                                   case Reveal_Server
                                   by contradiction /* from formulas */
                                 qed
                               next
                                 case ServerKey
-                                by solve( !KU( ~e ) @ #vk.50 )
+                                by solve( !KU( ~e ) @ #vk.51 )
                               next
                                 case c_exp
-                                by solve( !KU( ~e ) @ #vk.52 )
+                                by solve( !KU( ~e ) @ #vk.53 )
                               qed
                             qed
                           qed
                         qed
                       next
                         case c_exp
-                        by solve( !KU( ~y ) @ #vk.45 )
-                      qed
-                    qed
-                  qed
-                qed
-              qed
-            qed
-          next
-            case c_senc
-            solve( !KU( ~fw ) @ #vk.17 )
-              case Release
-              solve( !KU( ~kf.1 ) @ #vk.18 )
-                case S1
-                solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
-                       ) @ #vk.12 )
-                  case c_h
-                  solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                         ) @ #vk.15 )
-                    case D2
-                    by contradiction /* cyclic */
-                  next
-                    case S1
-                    solve( !KU( 'g'^(~e*~y) ) @ #vk.30 )
-                      case D1
-                      by solve( !KU( ~y ) @ #vk.37 )
-                    next
-                      case S1
-                      by solve( !KU( ~e ) @ #vk.37 )
-                    next
-                      case c_exp
-                      by solve( !KU( ~e ) @ #vk.39 )
-                    qed
-                  next
-                    case c_h
-                    solve( !KU( senc(<'m1', h(<'t1', ~id.1, 'g'^~d.1, 'g'^~s, X>)>,
-                                     h(<'k1', z.2, 'g'^(~s*~d.1)>))
-                           ) @ #vk.24 )
-                      case D1
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~s*~e.1), 'g'^(~s*~d.1)>), 
-                                     'g'^(~y*~e.1), 'g'^(~y*~d.1)>)
-                             ) @ #vk.26 )
-                        case c_h
-                        solve( !KU( 'g'^(~y*~e.1) ) @ #vk.40 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.42 )
-                        next
-                          case S1
-                          by solve( !KU( ~e.1 ) @ #vk.42 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~y ) @ #vk.44 )
-                        qed
-                      qed
-                    next
-                      case c_senc
-                      solve( !KU( h(<'k2', h(<'k1', z.2, 'g'^(~s*~d.1)>), z.3, 'g'^(~y*~d.1)>)
-                             ) @ #vk.26 )
-                        case c_h
-                        solve( !KU( 'g'^(~y*~d.1) ) @ #vk.44 )
-                          case Enroll
-                          by solve( !KU( ~y ) @ #vk.45 )
-                        next
-                          case S1
-                          solve( !KU( ~d.1 ) @ #vk.45 )
-                            case Enroll
-                            solve( !KU( ~r.1 ) @ #vk.46 )
-                              case Reveal_Silicon
-                              solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.36 )
-                                case c_h
-                                solve( !KU( 'g'^(~e*~s) ) @ #vk.50 )
-                                  case D1
-                                  solve( !KU( ~s ) @ #vk.52 )
-                                    case Reveal_Server
-                                    by contradiction /* from formulas */
-                                  qed
-                                next
-                                  case ServerKey
-                                  by solve( !KU( ~e ) @ #vk.52 )
-                                next
-                                  case c_exp
-                                  by solve( !KU( ~e ) @ #vk.54 )
-                                qed
-                              qed
-                            qed
-                          qed
-                        next
-                          case c_exp
-                          by solve( !KU( ~y ) @ #vk.47 )
-                        qed
+                        by solve( !KU( ~y ) @ #vk.46 )
                       qed
                     qed
                   qed
@@ -2028,71 +1964,45 @@ solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
               qed
             qed
           qed
-        qed
-      next
-        case c_sign
-        solve( !KU( ~v ) @ #vk.9 )
-          case Reveal_Vendor
-          solve( !KU( senc(<'m2', 
-                            h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
-                            h(<'manifest', h(fw)>), kf>,
-                           h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
-                 ) @ #vk.8 )
-            case S1
-            solve( (#m < #i)  ∥ (#i < #m) )
-              case case_1
-              solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
-                        h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
-                     ) ▶₀ #m )
-                case D1
-                by contradiction /* cyclic */
-              qed
-            next
-              case case_2
-              solve( D( id2, ~d, ~e, h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>),
-                        h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>)
-                     ) ▶₀ #m )
-                case D1
-                by contradiction /* cyclic */
-              qed
-            qed
-          next
-            case c_senc
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
             solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>)
-                   ) @ #vk.11 )
+                   ) @ #vk.8 )
               case c_h
               solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>)
-                     ) @ #vk.14 )
+                     ) @ #vk.12 )
                 case D2
                 by contradiction /* cyclic */
               next
                 case S1
-                solve( !KU( 'g'^(~e*~y) ) @ #vk.23 )
+                solve( !KU( 'g'^(~e*~y) ) @ #vk.22 )
                   case D1
-                  by solve( !KU( ~y ) @ #vk.30 )
+                  by solve( !KU( ~y ) @ #vk.29 )
                 next
                   case S1
-                  by solve( !KU( ~e ) @ #vk.30 )
+                  by solve( !KU( ~e ) @ #vk.29 )
                 next
                   case c_exp
-                  by solve( !KU( ~e ) @ #vk.32 )
+                  by solve( !KU( ~e ) @ #vk.31 )
                 qed
               next
                 case c_h
-                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.22 )
+                solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.21 )
                   case c_h
-                  solve( !KU( 'g'^(~e*~s) ) @ #vk.32 )
+                  solve( !KU( 'g'^(~e*~s) ) @ #vk.31 )
                     case D1
-                    solve( !KU( ~s ) @ #vk.34 )
+                    solve( !KU( ~s ) @ #vk.33 )
                       case Reveal_Server
                       by contradiction /* from formulas */
                     qed
                   next
                     case ServerKey
-                    by solve( !KU( ~e ) @ #vk.34 )
+                    by solve( !KU( ~e ) @ #vk.33 )
                   next
                     case c_exp
-                    by solve( !KU( ~e ) @ #vk.36 )
+                    by solve( !KU( ~e ) @ #vk.35 )
                   qed
                 qed
               qed
@@ -2132,124 +2042,90 @@ solve( S( id, fw, k, t ) ▶₀ #i )
                    h(<'k3', h(<'k2', h(<'k1', z, 'g'^(~d*~s)>), z.1, 'g'^(~d*~y)>)>))
          ) @ #vk )
     case D2
-    solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.10 )
-      case Release
-      solve( !KU( senc(<'m2', 
-                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
-                        h(<'manifest', h(~fw.1)>), kf.1>,
-                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
-             ) @ #vk.13 )
-        case S1
-        solve( (#m < #i)  ∥ (#i < #m) )
-          case case_1
-          solve( S( id2, fw2,
-                    h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
-                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
-                 ) ▶₀ #m )
-            case S1
-            by contradiction /* cyclic */
-          qed
-        next
-          case case_2
-          solve( S( id2, fw2,
-                    h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
-                    h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
-                 ) ▶₀ #m )
-            case S1
-            by contradiction /* cyclic */
-          qed
+    solve( !KU( senc(<'m2', 
+                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
+                      <'manifest', h(fw.1)>, sign(<'manifest', h(fw.1)>, ~v), kf.1>,
+                     h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
+           ) @ #vk.8 )
+      case S1
+      solve( (#m < #i)  ∥ (#i < #m) )
+        case case_1
+        solve( S( id2, fw2,
+                  h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
+                  h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) ▶₀ #m )
+          case S1
+          by contradiction /* cyclic */
         qed
       next
-        case c_senc
-        solve( !KU( senc(~fw.1, kf.1) ) @ #vk.14 )
-          case Release
-          solve( !KU( ~kf.1 ) @ #vk.22 )
-            case S1
-            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                           'g'^(~d*~y)>)
-                   ) @ #vk.17 )
-              case c_h
-              solve( !KU( 'g'^(~e*~y) ) @ #vk.34 )
-                case D1
-                by solve( !KU( ~y ) @ #vk.36 )
-              next
-                case S1
-                by solve( !KU( ~e ) @ #vk.36 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.38 )
-              qed
-            qed
-          qed
-        next
-          case c_senc
-          solve( !KU( ~fw.1 ) @ #vk.23 )
-            case Release
-            solve( !KU( ~kf.2 ) @ #vk.24 )
-              case S1
-              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                             'g'^(~d*~y)>)
-                     ) @ #vk.18 )
-                case c_h
-                solve( !KU( 'g'^(~e*~y) ) @ #vk.36 )
-                  case D1
-                  by solve( !KU( ~y ) @ #vk.38 )
-                next
-                  case S1
-                  by solve( !KU( ~e ) @ #vk.38 )
-                next
-                  case c_exp
-                  by solve( !KU( ~e ) @ #vk.40 )
-                qed
-              qed
-            qed
-          qed
+        case case_2
+        solve( S( id2, fw2,
+                  h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
+                  h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
+               ) ▶₀ #m )
+          case S1
+          by contradiction /* cyclic */
         qed
       qed
     next
-      case c_sign
-      solve( !KU( ~v ) @ #vk.15 )
-        case Reveal_Vendor
-        solve( !KU( senc(<'m2', 
-                          h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>), 
-                          h(<'manifest', h(fw.1)>), kf.1>,
-                         h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>))
-               ) @ #vk.14 )
-          case S1
-          solve( (#m < #i)  ∥ (#i < #m) )
-            case case_1
-            solve( S( id2, fw2,
-                      h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
-                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
-                   ) ▶₀ #m )
+      case c_senc
+      solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.20 )
+        case S1
+        solve( !KU( senc(~fw.1, kf.1) ) @ #vk.10 )
+          case Release
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.14 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.33 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.35 )
+            next
               case S1
-              by contradiction /* cyclic */
-            qed
-          next
-            case case_2
-            solve( S( id2, fw2,
-                      h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 'g'^(~d*~y)>),
-                      h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
-                   ) ▶₀ #m )
-              case S1
-              by contradiction /* cyclic */
+              by solve( !KU( ~e ) @ #vk.35 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.37 )
             qed
           qed
         next
           case c_senc
+          solve( !KU( ~fw.1 ) @ #vk.28 )
+            case Release
+            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                           'g'^(~d*~y)>)
+                   ) @ #vk.15 )
+              case c_h
+              solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
+                case D1
+                by solve( !KU( ~y ) @ #vk.37 )
+              next
+                case S1
+                by solve( !KU( ~e ) @ #vk.37 )
+              next
+                case c_exp
+                by solve( !KU( ~e ) @ #vk.39 )
+              qed
+            qed
+          qed
+        qed
+      next
+        case c_sign
+        solve( !KU( ~v ) @ #vk.22 )
+          case Reveal_Vendor
           solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
                          'g'^(~d*~y)>)
-                 ) @ #vk.17 )
+                 ) @ #vk.14 )
             case c_h
-            solve( !KU( 'g'^(~e*~y) ) @ #vk.29 )
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.28 )
               case D1
-              by solve( !KU( ~y ) @ #vk.31 )
+              by solve( !KU( ~y ) @ #vk.30 )
             next
               case S1
-              by solve( !KU( ~e ) @ #vk.31 )
+              by solve( !KU( ~e ) @ #vk.30 )
             next
               case c_exp
-              by solve( !KU( ~e ) @ #vk.33 )
+              by solve( !KU( ~e ) @ #vk.32 )
             qed
           qed
         qed
@@ -2269,42 +2145,19 @@ solve( S( id, fw, k, t ) ▶₀ #i )
         solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
                ) @ #vk.10 )
           case D2
-          solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.21 )
-            case Release
-            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                           'g'^(~d*~y)>)
-                   ) @ #vk.17 )
-              case c_h
-              solve( !KU( 'g'^(~e*~y) ) @ #vk.31 )
-                case D1
-                by solve( !KU( ~y ) @ #vk.33 )
-              next
-                case S1
-                by solve( !KU( ~e ) @ #vk.33 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.35 )
-              qed
-            qed
-          next
-            case c_sign
-            solve( !KU( ~v ) @ #vk.26 )
-              case Reveal_Vendor
-              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                             'g'^(~d*~y)>)
-                     ) @ #vk.19 )
-                case c_h
-                solve( !KU( 'g'^(~e*~y) ) @ #vk.32 )
-                  case D1
-                  by solve( !KU( ~y ) @ #vk.34 )
-                next
-                  case S1
-                  by solve( !KU( ~e ) @ #vk.34 )
-                next
-                  case c_exp
-                  by solve( !KU( ~e ) @ #vk.36 )
-                qed
-              qed
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.26 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.28 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.30 )
             qed
           qed
         next
@@ -2352,154 +2205,75 @@ solve( S( id, fw, k, t ) ▶₀ #i )
         solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>)
                ) @ #vk.10 )
           case D2
-          solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.25 )
-            case Release
-            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.16 )
-              case c_h
-              solve( !KU( 'g'^(~e*~s) ) @ #vk.33 )
-                case D1
-                solve( !KU( ~s ) @ #vk.35 )
-                  case Reveal_Server
-                  solve( !KU( 'g'^(~d*~s) ) @ #vk.35 )
-                    case Enroll
-                    solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.24 )
-                      case D1
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                     'g'^(~d*~y)>)
-                             ) @ #vk.27 )
-                        case c_h
-                        solve( !KU( 'g'^(~e*~y) ) @ #vk.40 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.42 )
-                        next
-                          case S1
-                          by solve( !KU( ~e ) @ #vk.42 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~e ) @ #vk.44 )
-                        qed
-                      qed
-                    next
+          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~e*~s) ) @ #vk.28 )
+              case D1
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( 'g'^(~d*~s) ) @ #vk.30 )
+                  case Enroll
+                  solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
                       case c_h
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                     'g'^(~d*~y)>)
-                             ) @ #vk.30 )
-                        case c_h
-                        solve( !KU( 'g'^(~e*~y) ) @ #vk.47 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.49 )
-                        next
-                          case S1
-                          by solve( !KU( ~e ) @ #vk.49 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~e ) @ #vk.51 )
-                        qed
-                      qed
-                    qed
-                  next
-                    case ServerKey
-                    solve( !KU( ~d ) @ #vk.36 )
-                      case Enroll
-                      solve( !KU( ~r ) @ #vk.37 )
-                        case Reveal_Silicon
-                        by contradiction /* from formulas */
-                      qed
-                    qed
-                  next
-                    case c_exp
-                    solve( !KU( ~d ) @ #vk.38 )
-                      case Enroll
-                      solve( !KU( ~r ) @ #vk.39 )
-                        case Reveal_Silicon
-                        by contradiction /* from formulas */
-                      qed
-                    qed
-                  qed
-                qed
-              next
-                case ServerKey
-                by solve( !KU( ~e ) @ #vk.35 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.37 )
-              qed
-            qed
-          next
-            case c_sign
-            solve( !KU( ~v ) @ #vk.30 )
-              case Reveal_Vendor
-              solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.18 )
-                case c_h
-                solve( !KU( 'g'^(~e*~s) ) @ #vk.34 )
-                  case D1
-                  solve( !KU( ~s ) @ #vk.36 )
-                    case Reveal_Server
-                    solve( !KU( 'g'^(~d*~s) ) @ #vk.36 )
-                      case Enroll
-                      solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.25 )
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
                         case D1
-                        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                       'g'^(~d*~y)>)
-                               ) @ #vk.28 )
-                          case c_h
-                          solve( !KU( 'g'^(~e*~y) ) @ #vk.41 )
-                            case D1
-                            by solve( !KU( ~y ) @ #vk.43 )
-                          next
-                            case S1
-                            by solve( !KU( ~e ) @ #vk.43 )
-                          next
-                            case c_exp
-                            by solve( !KU( ~e ) @ #vk.45 )
-                          qed
-                        qed
+                        by solve( !KU( ~y ) @ #vk.37 )
                       next
-                        case c_h
-                        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                       'g'^(~d*~y)>)
-                               ) @ #vk.31 )
-                          case c_h
-                          solve( !KU( 'g'^(~e*~y) ) @ #vk.48 )
-                            case D1
-                            by solve( !KU( ~y ) @ #vk.50 )
-                          next
-                            case S1
-                            by solve( !KU( ~e ) @ #vk.50 )
-                          next
-                            case c_exp
-                            by solve( !KU( ~e ) @ #vk.52 )
-                          qed
-                        qed
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
                       qed
-                    next
-                      case ServerKey
-                      solve( !KU( ~d ) @ #vk.37 )
-                        case Enroll
-                        solve( !KU( ~r ) @ #vk.38 )
-                          case Reveal_Silicon
-                          by contradiction /* from formulas */
-                        qed
-                      qed
-                    next
-                      case c_exp
-                      solve( !KU( ~d ) @ #vk.39 )
-                        case Enroll
-                        solve( !KU( ~r ) @ #vk.40 )
-                          case Reveal_Silicon
-                          by contradiction /* from formulas */
-                        qed
+                    qed
+                  next
+                    case c_h
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.28 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.42 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.44 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.46 )
                       qed
                     qed
                   qed
                 next
                   case ServerKey
-                  by solve( !KU( ~e ) @ #vk.36 )
+                  solve( !KU( ~d ) @ #vk.31 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.32 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
                 next
                   case c_exp
-                  by solve( !KU( ~e ) @ #vk.38 )
+                  solve( !KU( ~d ) @ #vk.33 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.34 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
                 qed
               qed
+            next
+              case ServerKey
+              by solve( !KU( ~e ) @ #vk.30 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.32 )
             qed
           qed
         next
@@ -2693,18 +2467,28 @@ guarded formula characterizing all counter-examples:
 simplify
 solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
   case D1
-  solve( !VPk( pk(x) ) ▶₄ #i )
+  solve( !VPk( pk(x) ) ▶₃ #i )
     case Vendor
-    solve( !Silicon( ~id, r, ~d ) ▶₅ #i )
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
       case Enroll
-      solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.4 )
-        case Release
+      solve( !KU( senc(<'m2', 
+                        h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), Y>), 
+                        <'manifest', h(fw)>, sign(<'manifest', h(fw)>, ~v), kf>,
+                       h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), z, z.1>))
+             ) @ #vk.2 )
+        case S1
         by contradiction /* from formulas */
       next
-        case c_sign
-        solve( !KU( ~v ) @ #vk.9 )
-          case Reveal_Vendor
+        case c_senc
+        solve( !KU( sign(<'manifest', h(fw)>, ~v) ) @ #vk.14 )
+          case S1
           by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~v ) @ #vk.16 )
+            case Reveal_Vendor
+            by contradiction /* from formulas */
+          qed
         qed
       qed
     qed
@@ -2748,42 +2532,19 @@ solve( S( id, fw, k2, t2 ) ▶₀ #i )
         solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>), 'g'^~y>)
                ) @ #vk.10 )
           case D2
-          solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.21 )
-            case Release
-            solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                           'g'^(~d*~y)>)
-                   ) @ #vk.17 )
-              case c_h
-              solve( !KU( 'g'^(~e*~y) ) @ #vk.31 )
-                case D1
-                by solve( !KU( ~y ) @ #vk.33 )
-              next
-                case S1
-                by solve( !KU( ~e ) @ #vk.33 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.35 )
-              qed
-            qed
-          next
-            case c_sign
-            solve( !KU( ~v ) @ #vk.26 )
-              case Reveal_Vendor
-              solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                             'g'^(~d*~y)>)
-                     ) @ #vk.19 )
-                case c_h
-                solve( !KU( 'g'^(~e*~y) ) @ #vk.32 )
-                  case D1
-                  by solve( !KU( ~y ) @ #vk.34 )
-                next
-                  case S1
-                  by solve( !KU( ~e ) @ #vk.34 )
-                next
-                  case c_exp
-                  by solve( !KU( ~e ) @ #vk.36 )
-                qed
-              qed
+          solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                         'g'^(~d*~y)>)
+                 ) @ #vk.16 )
+            case c_h
+            solve( !KU( 'g'^(~e*~y) ) @ #vk.26 )
+              case D1
+              by solve( !KU( ~y ) @ #vk.28 )
+            next
+              case S1
+              by solve( !KU( ~e ) @ #vk.28 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.30 )
             qed
           qed
         next
@@ -2831,154 +2592,75 @@ solve( S( id, fw, k2, t2 ) ▶₀ #i )
         solve( !KU( h(<'t2', h(<'t1', ~id, 'g'^~d, 'g'^~s, X>), 'g'^~y>)
                ) @ #vk.10 )
           case D2
-          solve( !KU( sign(<'manifest', h(fw.1)>, ~v) ) @ #vk.25 )
-            case Release
-            solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.16 )
-              case c_h
-              solve( !KU( 'g'^(~e*~s) ) @ #vk.33 )
-                case D1
-                solve( !KU( ~s ) @ #vk.35 )
-                  case Reveal_Server
-                  solve( !KU( 'g'^(~d*~s) ) @ #vk.35 )
-                    case Enroll
-                    solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.24 )
-                      case D1
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                     'g'^(~d*~y)>)
-                             ) @ #vk.27 )
-                        case c_h
-                        solve( !KU( 'g'^(~e*~y) ) @ #vk.40 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.42 )
-                        next
-                          case S1
-                          by solve( !KU( ~e ) @ #vk.42 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~e ) @ #vk.44 )
-                        qed
-                      qed
-                    next
+          solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.15 )
+            case c_h
+            solve( !KU( 'g'^(~e*~s) ) @ #vk.28 )
+              case D1
+              solve( !KU( ~s ) @ #vk.30 )
+                case Reveal_Server
+                solve( !KU( 'g'^(~d*~s) ) @ #vk.30 )
+                  case Enroll
+                  solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.22 )
+                    case D1
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.25 )
                       case c_h
-                      solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                     'g'^(~d*~y)>)
-                             ) @ #vk.30 )
-                        case c_h
-                        solve( !KU( 'g'^(~e*~y) ) @ #vk.47 )
-                          case D1
-                          by solve( !KU( ~y ) @ #vk.49 )
-                        next
-                          case S1
-                          by solve( !KU( ~e ) @ #vk.49 )
-                        next
-                          case c_exp
-                          by solve( !KU( ~e ) @ #vk.51 )
-                        qed
-                      qed
-                    qed
-                  next
-                    case ServerKey
-                    solve( !KU( ~d ) @ #vk.36 )
-                      case Enroll
-                      solve( !KU( ~r ) @ #vk.37 )
-                        case Reveal_Silicon
-                        by contradiction /* from formulas */
-                      qed
-                    qed
-                  next
-                    case c_exp
-                    solve( !KU( ~d ) @ #vk.38 )
-                      case Enroll
-                      solve( !KU( ~r ) @ #vk.39 )
-                        case Reveal_Silicon
-                        by contradiction /* from formulas */
-                      qed
-                    qed
-                  qed
-                qed
-              next
-                case ServerKey
-                by solve( !KU( ~e ) @ #vk.35 )
-              next
-                case c_exp
-                by solve( !KU( ~e ) @ #vk.37 )
-              qed
-            qed
-          next
-            case c_sign
-            solve( !KU( ~v ) @ #vk.30 )
-              case Reveal_Vendor
-              solve( !KU( h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>) ) @ #vk.18 )
-                case c_h
-                solve( !KU( 'g'^(~e*~s) ) @ #vk.34 )
-                  case D1
-                  solve( !KU( ~s ) @ #vk.36 )
-                    case Reveal_Server
-                    solve( !KU( 'g'^(~d*~s) ) @ #vk.36 )
-                      case Enroll
-                      solve( !KU( h(<'t1', ~id, 'g'^~d, 'g'^~s, 'g'^~e>) ) @ #vk.25 )
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.35 )
                         case D1
-                        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                       'g'^(~d*~y)>)
-                               ) @ #vk.28 )
-                          case c_h
-                          solve( !KU( 'g'^(~e*~y) ) @ #vk.41 )
-                            case D1
-                            by solve( !KU( ~y ) @ #vk.43 )
-                          next
-                            case S1
-                            by solve( !KU( ~e ) @ #vk.43 )
-                          next
-                            case c_exp
-                            by solve( !KU( ~e ) @ #vk.45 )
-                          qed
-                        qed
+                        by solve( !KU( ~y ) @ #vk.37 )
                       next
-                        case c_h
-                        solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
-                                       'g'^(~d*~y)>)
-                               ) @ #vk.31 )
-                          case c_h
-                          solve( !KU( 'g'^(~e*~y) ) @ #vk.48 )
-                            case D1
-                            by solve( !KU( ~y ) @ #vk.50 )
-                          next
-                            case S1
-                            by solve( !KU( ~e ) @ #vk.50 )
-                          next
-                            case c_exp
-                            by solve( !KU( ~e ) @ #vk.52 )
-                          qed
-                        qed
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.37 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.39 )
                       qed
-                    next
-                      case ServerKey
-                      solve( !KU( ~d ) @ #vk.37 )
-                        case Enroll
-                        solve( !KU( ~r ) @ #vk.38 )
-                          case Reveal_Silicon
-                          by contradiction /* from formulas */
-                        qed
-                      qed
-                    next
-                      case c_exp
-                      solve( !KU( ~d ) @ #vk.39 )
-                        case Enroll
-                        solve( !KU( ~r ) @ #vk.40 )
-                          case Reveal_Silicon
-                          by contradiction /* from formulas */
-                        qed
+                    qed
+                  next
+                    case c_h
+                    solve( !KU( h(<'k2', h(<'k1', 'g'^(~e*~s), 'g'^(~d*~s)>), 'g'^(~e*~y), 
+                                   'g'^(~d*~y)>)
+                           ) @ #vk.28 )
+                      case c_h
+                      solve( !KU( 'g'^(~e*~y) ) @ #vk.42 )
+                        case D1
+                        by solve( !KU( ~y ) @ #vk.44 )
+                      next
+                        case S1
+                        by solve( !KU( ~e ) @ #vk.44 )
+                      next
+                        case c_exp
+                        by solve( !KU( ~e ) @ #vk.46 )
                       qed
                     qed
                   qed
                 next
                   case ServerKey
-                  by solve( !KU( ~e ) @ #vk.36 )
+                  solve( !KU( ~d ) @ #vk.31 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.32 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
                 next
                   case c_exp
-                  by solve( !KU( ~e ) @ #vk.38 )
+                  solve( !KU( ~d ) @ #vk.33 )
+                    case Enroll
+                    solve( !KU( ~r ) @ #vk.34 )
+                      case Reveal_Silicon
+                      by contradiction /* from formulas */
+                    qed
+                  qed
                 qed
               qed
+            next
+              case ServerKey
+              by solve( !KU( ~e ) @ #vk.30 )
+            next
+              case c_exp
+              by solve( !KU( ~e ) @ #vk.32 )
             qed
           qed
         next
@@ -3170,13 +2852,13 @@ guarded formula characterizing all counter-examples:
 simplify
 solve( D( id, ~d, ~e, t1, k1 ) ▶₀ #i )
   case D1
-  solve( !VPk( pk(x) ) ▶₄ #i )
+  solve( !VPk( pk(x) ) ▶₃ #i )
     case Vendor
-    solve( !Silicon( ~id, r, ~d ) ▶₅ #i )
+    solve( !Silicon( ~id, r, ~d ) ▶₄ #i )
       case Enroll
-      solve( !KU( ~d2 ) @ #vk.9 )
+      solve( !KU( ~d2 ) @ #vk.4 )
         case D2
-        solve( !KU( ~r ) @ #vk.10 )
+        solve( !KU( ~r ) @ #vk.5 )
           case Reveal_Silicon
           by contradiction /* from formulas */
         qed
