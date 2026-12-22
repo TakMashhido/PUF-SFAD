@@ -1,6 +1,7 @@
-theory PUFSFAD_v1
+theory NonceHKDF
 begin
-/* The protocol as originally submitted, with the compromise events its threat model names.
+/* Nonce-HKDF baseline: the server stores the PUF root key and derives each session key as
+   HKDF(K_root, nonce) from a public nonce. The compromise events are those of the PUF-SFAD models.
    Every property below except origin is expected to be FALSIFIED. */
 builtins: hashing, symmetric-encryption
 functions: fe_gen/2, fe_rep/2

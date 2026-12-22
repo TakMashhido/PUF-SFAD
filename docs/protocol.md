@@ -24,7 +24,7 @@ The prologue is `"PUF-SFAD/2" || id`. The manifest is `"PSFM" || class || versio
 
 ## Manifest multicast
 
-The manifest and its signature are the same for every device, so they can be broadcast once per release with the image fragments. The device verifies the signature and checks the version against its counter when the manifest arrives (`ps_manifest`); `m2` then carries only `SHA-256(manifest)` (32) and the content key (32), 112 bytes in total (`ps_m2mm`). The device accepts the content key only if the hash matches the manifest it verified. [`formal/v2_core_mm.spthy`](../formal/v2_core_mm.spthy) proves the same lemmas for this variant, and `tests/test_device.py::test_manifest_multicast` covers a forged manifest, an older release, a missing manifest and a manifest that `m2` does not bind.
+The manifest and its signature are the same for every device, so they can be broadcast once per release with the image fragments. The device verifies the signature and checks the version against its counter when the manifest arrives (`ps_manifest`); `m2` then carries only `SHA-256(manifest)` (32) and the content key (32), 112 bytes in total (`ps_m2mm`). The device accepts the content key only if the hash matches the manifest it verified. [`formal/pufsfad_core_mm.spthy`](../formal/pufsfad_core_mm.spthy) proves the same lemmas for this variant, and `tests/test_device.py::test_manifest_multicast` covers a forged manifest, an older release, a missing manifest and a manifest that `m2` does not bind.
 
 ## Running over LoRaWAN
 
@@ -32,4 +32,4 @@ Devices are grouped by downlink data rate into Class C multicast sessions. Insid
 
 ## Formal model
 
-[`formal/v2_core.spthy`](../formal/v2_core.spthy) models these messages; [`formal/README.md`](../formal/README.md) lists the lemmas.
+[`formal/pufsfad_core.spthy`](../formal/pufsfad_core.spthy) models these messages; [`formal/README.md`](../formal/README.md) lists the lemmas.

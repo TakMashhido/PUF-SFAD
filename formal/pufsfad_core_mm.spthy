@@ -1,6 +1,8 @@
-theory PUFSFAD_v2
+theory PUFSFAD_mm
 begin
-/* Revised protocol: Noise KK pattern over a PUF-regenerated static key, vendor-signed release,
+/* Manifest multicast: the vendor manifest and its signature are broadcast once per release, and the
+   per-device m2 carries only the manifest digest and the content key. Otherwise as pufsfad_core.
+   PUF-SFAD: Noise KK pattern over a PUF-regenerated static key, vendor-signed release,
    broadcast image. The enrolment database is public from the start. The key derivation that
    follows the extractor is folded into the extractor (its secret is the static exponent). */
 builtins: diffie-hellman, hashing, symmetric-encryption, signing
@@ -17,7 +19,7 @@ rule Enroll:
 rule Release:
   let m = <'manifest', h(~fw)> in
   [ !VSk(v), Fr(~fw), Fr(~kf) ] --[ Released(~fw) ]->
-  [ !Rel(~fw, ~kf, m, sign(m, v)), Out(senc(~fw, ~kf)) ]
+  [ !Rel(~fw, ~kf, m, sign(m, v)), Out(<m, sign(m, v)>), Out(senc(~fw, ~kf)) ]
 
 rule D1:
   let X = 'g'^~e
@@ -35,13 +37,13 @@ rule S1:
       k2 = h(<'k2', k1, X^~y, pkD^~y>) in
   [ In(<id, X, senc(<'m1', t1>, k1)>), !DB(id, pkD), !SSk(~s), !Rel(fw, kf, m, sig), Fr(~y) ]
   --[ Fresh(id, X), S_AcceptReq(id, X), S_Sent(id, fw, k2, t2), S_Run(id, t2) ]->
-  [ Out(<Y, senc(<'m2', t2, m, sig, kf>, k2)>), S(id, fw, k2, t2) ]
+  [ Out(<Y, senc(<'m2', t2, h(m), kf>, k2)>), S(id, fw, k2, t2) ]
 
 rule D2:
   let t2 = h(<'t2', t1, Y>)
       k2 = h(<'k2', k1, Y^~e, Y^~d>)
       m = <'manifest', h(fw)> in
-  [ D(id, ~d, ~e, t1, k1), In(<Y, senc(<'m2', t2, m, sig, kf>, k2)>), In(senc(fw, kf)), !VPk(pkV), !Silicon(id, r, ~d), Fr(~d2) ]
+  [ D(id, ~d, ~e, t1, k1), In(<m, sig>), In(<Y, senc(<'m2', t2, h(m), kf>, k2)>), In(senc(fw, kf)), !VPk(pkV), !Silicon(id, r, ~d), Fr(~d2) ]
   --[ Eq(verify(sig, m, pkV), true), D_Installed(id, fw, k2, t2), D_Rotate(id, 'g'^~d2), D_NewSecret(id, ~d2) ]->
   // re-enrolment from accumulated evidence: new public record, new key announced in the receipt
   [ Out(fe_gen(~d2, r)), Out(senc(<'m3', t2, 'installed', 'g'^~d2>, h(<'k3', k2>))) ]
