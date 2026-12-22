@@ -6,6 +6,7 @@ Tamarin 1.12 models of the protocol. `scripts/prove.sh` proves all of them and w
 |---|---|---|
 | `v1_submitted.spthy` | The earlier design: session key `HKDF(K_root, nonce)` with `K_root` on the server | Forward secrecy, device authentication, injective agreement and confidentiality under a database breach are falsified |
 | `v2_core.spthy` | Noise `KK` handshake over a PUF-regenerated static key, vendor-signed manifest, broadcast image, key rotation | 11 lemmas verified, including an exists-trace witness for the confidentiality exception |
+| `v2_core_mm.spthy` | Manifest multicast: the signed manifest is broadcast once and `m2` carries only its hash and the content key | The same 11 lemmas verified |
 | `v2_helper.spthy` | A public record in attacker-writable flash | Helper-data integrity and root-key secrecy verified |
 | `v2_fuse.spthy` | Legacy path, one-way fuse, flash erase | No downgrade, including after an erase |
 | `v2_rollback.spthy` | Monotonic counter against reordered signed manifests | No rollback |
