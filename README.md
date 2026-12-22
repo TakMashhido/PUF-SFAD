@@ -60,8 +60,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 ├── results/         Every JSON result, cached ns-3 runs, SP 800-90B reports, Tamarin proofs, figures
 ├── docs/            Method, protocol and reproduction notes; README images
 ├── environment/     Pinned Python requirements and the SP 800-90B container
-├── scripts/         Tool setup (including ns-3), full pipeline, proofs
-└── legacy/          The earlier simulation, kept for reference (see its README)
+└── scripts/         Tool setup (including ns-3), full pipeline, proofs
 ```
 
 ## Quick start
