@@ -115,13 +115,20 @@ out(fig, "f_lifetime")
 
 # --- fleet-scale LoRaWAN distribution
 fl = R("e14_fleet")["rows"]
-fig, ax = plt.subplots(figsize=(3.45, 2.45))
+fig, ax = plt.subplots(figsize=(3.45, 2.4))
+from matplotlib.lines import Line2D
 for dr, col, mk in (("DR5 (SF7)", BL, "o"), ("DR0 (SF12)", OR, "s")):
     rr = [r for r in fl if r["image"] == 262144 and r["dr"] == dr]; n = [r["devices"] for r in rr]
-    ax.plot(n, [r["unicast_dutycycle_days"] for r in rr], marker=mk, color=col, lw=1.2, ms=3.5, label=f"per-device image, {dr.split(chr(40))[1][:-1]}")
-    ax.plot(n, [r["multicast_dutycycle_days"] for r in rr], marker=mk, color=col, lw=1.2, ms=3.5, ls="--", mfc="white", label=f"PUF-SFAD multicast, {dr.split(chr(40))[1][:-1]}")
+    ax.plot(n, [r["unicast_dutycycle_days"] for r in rr], marker=mk, color=col, lw=1.2, ms=3.5)
+    ax.plot(n, [r["multicast_dutycycle_days"] for r in rr], marker=mk, color=col, lw=1.2, ms=3.5, ls="--", mfc="white")
+    ax.plot(n, [r["keywrap_dutycycle_days"] for r in rr], marker=mk, color=col, lw=.9, ms=2.5, ls=":", alpha=.75)
 ax.set_xscale("log"); ax.set_yscale("log"); ax.set(xlabel="Devices in the fleet", ylabel="Gateway airtime at 1% duty (days)")
-fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2, fontsize=7, columnspacing=.8, handlelength=2.2); out(fig, "f_fleet")
+k = dict(color="k", lw=1.1)   # line style encodes the scheme, colour and marker encode the spreading factor
+hs = [Line2D([], [], ls="-", **k), Line2D([], [], ls="--", **k), Line2D([], [], ls=":", **k),
+      Line2D([], [], color=BL, marker="o", ls="", ms=4), Line2D([], [], color=OR, marker="s", ls="", ms=4)]
+o = [0, 3, 1, 4, 2]   # column-major fill: schemes on the first row, spreading factors on the second
+fig.legend([hs[i] for i in o], [["per-device image", "PUF-SFAD", "key-wrap bound", "SF7", "SF12"][i] for i in o], loc="outside upper center",
+           ncol=3, fontsize=6.8, columnspacing=1.0, handlelength=2.2, labelspacing=.3); out(fig, "f_fleet")
 
 # --- code design space: residual entropy versus worst-board failure under stress
 cs = R("e5b_params")["codes"]
