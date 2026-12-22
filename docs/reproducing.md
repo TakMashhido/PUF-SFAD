@@ -22,6 +22,7 @@
 | Simulator against ns-3 | `e16_ns3_check.py`, `netsim/ns3/pufsfad-uplink.cc` | `e16_ns3_check.json`, `ns3_runs/` |
 | Fixed-gateway scaling, image size, load | `e17_netsim_static.py` | `e17_netsim_static.json`, `tab_netsim.tex` |
 | Mobile gateway | `e18_netsim_mobile.py` | `e18_netsim_mobile.json` |
+| Sensitivity to margin, shadowing and cell radius; cost-model check | `e19_netsim_sensitivity.py`, `make_netfigures.py` | `e19_netsim_sensitivity.json`, `tab_sens.tex` |
 | Network figures and numbers | `make_netfigures.py` | `figures/f_ns3.pdf`, `f_netscale.pdf`, `f_mobile.pdf`, `netnumbers.tex` |
 | Active attacks, server cost | `e10_attacks.py` | `e10_attacks.json` |
 | Tamarin table | `scripts/prove.sh` | `tamarin/summary.txt` |

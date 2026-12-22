@@ -17,7 +17,7 @@ bench:                  ## cross-build for Cortex-M0+/M3/M4 and measure on the c
 proofs:                 ## prove every Tamarin model
 	bash scripts/prove.sh
 netsim:                 ## LoRaWAN simulations: ns-3 cross-check (cached runs), fixed cell, mobile gateway
-	cd experiments && $(PY) e16_ns3_check.py && $(PY) e17_netsim_static.py && $(PY) e18_netsim_mobile.py && $(PY) make_netfigures.py
+	cd experiments && $(PY) e16_ns3_check.py && $(PY) e17_netsim_static.py && $(PY) e18_netsim_mobile.py && $(PY) e19_netsim_sensitivity.py && $(PY) make_netfigures.py
 figures:                ## regenerate figures, numbers and schematics from results/
 	cd experiments && $(PY) make_figures.py && $(PY) make_numbers.py && $(PY) make_netfigures.py && cd .. && $(PY) diagrams/diagrams.py
 all:                    ## every experiment, proof, figure and number
