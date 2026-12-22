@@ -28,7 +28,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 
 | Result | Value | Source |
 |---|---|---|
-| Root key recovered from public helper data, conventional Rep+RS extractor | 45 of 84 boards | [`e3_v1_attack.json`](results/e3_v1_attack.json) |
+| Root key recovered from public helper data, conventional Rep+RS extractor | 45 of 84 boards | [`e3_helper_attack.json`](results/e3_helper_attack.json) |
 | Selected bits: inter-board Hamming distance | 49.98 % (raw cells: 33.07 %) | [`e1_characterize.json`](results/e1_characterize.json) |
 | SP 800-90B IID track at the calibrated stride | 6 of 6 samples pass, min-entropy 0.996 bit/bit | [`e5b_params.json`](results/e5b_params.json) |
 | Key reconstructions on held-out readouts | 20,772 keys, 0 failures (95 % bound 1.4e-4) | [`e5c_reliability.json`](results/e5c_reliability.json) |
@@ -109,7 +109,7 @@ Five schemes are compared on the same cells: signed plaintext multicast (no conf
 |---|---|---|
 | `e1_characterize.py` | Uniqueness, reliability, bias and spatial correlation of real SRAM | `e1_characterize.json` |
 | `e2_*` | NIST SP 800-90B estimators and IID tests, including stride replication | `sp80090b/` |
-| `e3_v1_attack.py` | Helper-data-only key recovery against a Rep+RS code offset | `e3_v1_attack.json` |
+| `e3_helper_attack.py` | Helper-data-only key recovery against a Rep+RS code offset | `e3_helper_attack.json` |
 | `e5_model.py`, `e5b_params.py` | Cell reliability model; code selection under an entropy budget | `e5_model.json`, `e5b_params.json` |
 | `e5c_reliability.py` | Shipped decoder on every real word; Monte Carlo waterfall | `e5c_reliability.json` |
 | `e6_ml.py` | Modelling attack with learned classifiers across boards | `e6_ml.json` |

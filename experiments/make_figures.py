@@ -28,10 +28,10 @@ for a, d, t in ((ax[0], z["raw_acf"], "(a) Raw cells"), (ax[1], z["edp_acf"], "(
     d = d[:32, :32].copy(); d[0, 0] = np.nan; im = a.imshow(d, cmap="RdBu_r", vmin=-.4, vmax=.4, interpolation="nearest", origin="lower"); a.set_title(t, fontsize=8.5); a.set(xlabel="Column lag", xticks=[0, 16, 31], yticks=[0, 16, 31])
 ax[0].set_ylabel("Row lag"); fig.colorbar(im, ax=ax, label="Autocorrelation", shrink=.95); out(fig, "f_acf")
 
-e = R("e3_v1_attack"); dev = np.abs(e3["bias"] - .5).mean(1) + .5; ok = e3["ok"] > 0
+e = R("e3_helper_attack"); dev = np.abs(e3["bias"] - .5).mean(1) + .5; ok = e3["ok"] > 0
 fig, ax = plt.subplots(figsize=(3.45, 1.85))
 ax.scatter(dev[ok], e3["acc"][ok], s=15, marker="o", color=OR, label=f"root key recovered ({ok.sum()} boards)"); ax.scatter(dev[~ok], e3["acc"][~ok], s=17, marker="x", color=BL, lw=1, label=f"not recovered ({(~ok).sum()} boards)")
-ax.set(xlabel="Mean cell bias of the board", ylabel="Code bits read\nfrom helper data", ylim=(.9, 1.005)); ax.legend(loc="lower right"); out(fig, "f_v1attack")
+ax.set(xlabel="Mean cell bias of the board", ylabel="Code bits read\nfrom helper data", ylim=(.9, 1.005)); ax.legend(loc="lower right"); out(fig, "f_helper_attack")
 
 r = R("e5c_reliability"); h = np.load(RESULTS / "e5c_hist.npy"); mc = r["monte_carlo"]
 fig, ax = plt.subplots(1, 2, figsize=(3.45, 1.95)); k = np.arange(50)

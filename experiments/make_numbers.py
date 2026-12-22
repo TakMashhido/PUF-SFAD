@@ -4,7 +4,7 @@ from common import *
 R = lambda n: json.loads((RESULTS / f"{n}.json").read_text()); N = {}
 def sci(x): e = math.floor(math.log10(x)); m = x / 10 ** e; return rf"\ensuremath{{{m:.1f}\times10^{{{e}}}}}"
 pc = lambda x, d=2: f"{100*x:.{d}f}\\%"; mc = lambda x, d=1: f"{x/1e6:.{d}f}"; it = lambda x: f"{int(round(x)):,}".replace(",", "{,}")
-a, v, m, p, r, l, c, t, k, q = (R(x) for x in ("e1_characterize", "e3_v1_attack", "e5_model", "e5b_params", "e5c_reliability", "e6_ml", "e7_cycles", "e8_timing", "e10_attacks", "e9_comparison"))
+a, v, m, p, r, l, c, t, k, q = (R(x) for x in ("e1_characterize", "e3_helper_attack", "e5_model", "e5b_params", "e5c_reliability", "e6_ml", "e7_cycles", "e8_timing", "e10_attacks", "e9_comparison"))
 N |= dict(InterRaw=pc(a["inter_raw"]["mean"]), InterRawSd=pc(a["inter_raw"]["sd"]), IntraRaw=pc(a["intra_raw"]["mean"]), IntraWorst=pc(a["intra_raw"]["worst_device_readout"]),
     InterSel=pc(a["edp_inter"]["mean"]), InterSelSd=pc(a["edp_inter"]["sd"]), InterSelBin=pc(a["edp_inter"]["binomial_sd"]), BiasHi=pc(a["bias_word_even"]["mean"], 1), BiasLo=pc(a["bias_word_odd"]["mean"], 1),
     AcfRaw=f'{a["raw_acf_max_offpeak"]:.2f}', AcfSel=f'{a["edp_acf"]["max_offpeak"]:.3f}', AtkBits=pc(v["codebit_accuracy"]["mean"], 1), AtkBoards=str(v["devices_broken_at_least_once"]))

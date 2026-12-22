@@ -8,7 +8,7 @@ run() { local n=$1; shift; ( "$@" > "$LOG/$n.log" 2>&1 && echo "  ok   $n" ) || 
 E() { run "$1" bash -c "cd experiments && $PY $2"; }
 echo "[0] dataset"; [ -f data/sram.npz ] || { bash data/fetch.sh && E load load_dataset.py; }
 echo "[1] builds and independent experiments"
-E e1 e1_characterize.py & E e3 e3_v1_attack.py & E e5 e5_model.py & E e6 e6_ml.py & E e11 e11_ablation.py &
+E e1 e1_characterize.py & E e3 e3_helper_attack.py & E e5 e5_model.py & E e6 e6_ml.py & E e11 e11_ablation.py &
 E e12 e12_lifetime.py & E e13 e13_telemetry.py & E e14 e14_fleet.py & E e15 e15_stride.py &
 ( E e2x e2_export.py && run e2n bash experiments/e2_sp80090b.sh && run e2i bash experiments/e2_iid.sh ) &
 ( [ "${REPLICATE:-0}" = 1 ] && E e2r e2_replicate.py && run e2rr bash experiments/e2_replicate.sh || true ) &
