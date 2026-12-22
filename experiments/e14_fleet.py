@@ -1,6 +1,6 @@
 """E14: industrial distribution at fleet scale. LoRaWAN airtime follows the Semtech SX127x
 time-on-air formula (AN1200.13); EU868 1% duty cycle. Compared: per-device encrypted images
-(earlier design, unicast to every device) versus one multicast image plus a per-device handshake.
+(unicast to every device) versus one multicast image plus a per-device handshake.
 Key-wrap multicast (SUIT AES-KW) is bounded below by one multicast image plus one unicast frame per device
 carrying only an RFC 3394 wrapped 256-bit content key (40 bytes); it needs a provisioned device key."""
 import math, numpy as np

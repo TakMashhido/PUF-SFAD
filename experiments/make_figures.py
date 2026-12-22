@@ -59,7 +59,7 @@ for q in names:
     x = Bs[q]; img, sha, ec, dh = x["image_gcm_hash"], x["sha256_image"], x["ecdsa_verify"], x["x25519"]
     rfe = x["fe_masked"] - 4 * x["bch_decode"]                      # masked reproduction without its four decodings (keeps one encoding per block)
     comp[q] = dict(signed_plaintext=ec + sha, suit_aeskw=ec + x["aes_kw"] + img, suit_esdh=ec + dh + x["hkdf"] + x["aes_kw"] + img,
-                   submitted=x["fe_plain"] + x["hkdf"] + img, reverse_fe=parts[q]["total"] - parts[q]["fe"] + rfe, ours=parts[q]["total"],
+                   nonce_hkdf=x["fe_plain"] + x["hkdf"] + img, reverse_fe=parts[q]["total"] - parts[q]["fe"] + rfe, ours=parts[q]["total"],
                    decoder=4 * x["bch_decode"], decoder_share=4 * x["bch_decode"] / parts[q]["total"], fe_share=parts[q]["fe"] / parts[q]["total"])
 save("e9_comparison", dict(parts=parts, schemes=comp, ms=dict(m0=parts["m0"]["total"] / 133e3, m3=parts["m3"]["total"] / 32e3, m4=parts["m4"]["total"] / 64e3),
      energy_mJ_stm32l152_datasheet={k: v * 195e-6 / 1e6 * 3.0 * 1e3 for k, v in comp["m3"].items() if "share" not in k}))

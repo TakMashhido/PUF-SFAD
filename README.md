@@ -53,7 +53,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 ├── netsim/          ns-3 scenario used to cross-check the LoRaWAN model
 ├── experiments/     One script per experiment (e1 to e19), the LoRaWAN simulator (lorasim.py),
 │                    figure and number generators
-├── formal/          Tamarin models of the earlier design, PUF-SFAD and its manifest-multicast variant
+├── formal/          Tamarin models of PUF-SFAD, its manifest-multicast variant and a nonce-HKDF baseline
 ├── tests/           Known-answer, interoperability and protocol tests
 ├── diagrams/        Generator for the five schematics (vector PDF, SVG, HTML)
 ├── data/            Provenance and download script for the SRAM corpus
@@ -127,9 +127,9 @@ Five schemes are compared on the same cells: signed plaintext multicast (no conf
 
 ## Formal verification
 
-All lemmas for PUF-SFAD and its manifest-multicast variant are verified with Tamarin 1.12. The same compromise model falsifies the corresponding properties of the earlier nonce-based design. Proof outputs are in [`results/tamarin/`](results/tamarin/).
+All lemmas for PUF-SFAD and its manifest-multicast variant are verified with Tamarin 1.12. The same compromise model falsifies the corresponding properties of a nonce-HKDF baseline that keeps the root key on the server. Proof outputs are in [`results/tamarin/`](results/tamarin/).
 
-| Property | Earlier design | PUF-SFAD | Manifest multicast |
+| Property | Nonce-HKDF baseline | PUF-SFAD | Manifest multicast |
 |---|:-:|:-:|:-:|
 | Firmware confidentiality, including a database breach | falsified | verified | verified |
 | Request authentication and injective agreement | falsified | verified | verified |
