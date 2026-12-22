@@ -50,7 +50,7 @@ class Server:
         n.set_keypair_from_private_bytes(Keypair.STATIC, raw(s.sk))
         n.set_keypair_from_public_bytes(Keypair.REMOTE_STATIC, pk); n.start_handshake()
         return n, n.read_message(body)
-    def respond(s, m1, manifest=None, sig=None):
+    def respond(s, m1, manifest=None, sig=None, mm=False):
         id_, body = m1[:16], m1[16:]
         try: n, pt = s._open(id_, body, s.db[id_])
         except Exception:
@@ -60,6 +60,7 @@ class Server:
         s.seen.add((id_, body[:32])); s.last_counter = struct.unpack(">I", pt[:4])[0]
         s.telemetry.append((id_, list(pt[4:4 + BL])))
         s.n, s.cur = n, id_
+        if mm: return bytes(n.write_message(hashlib.sha256(manifest or s.m).digest() + s.kfw))
         return bytes(n.write_message((manifest or s.m) + (sig or s.sig) + s.kfw))
     def receipt(s, m3):
         pt = bytes(s.n.decrypt(m3))
@@ -101,6 +102,8 @@ class Device:
     def m1(s):
         b = C.create_string_buffer(72); assert lib.ps_m1(s.d, s.rec, b) == 0; return b.raw
     def m2(s, m): return s.ERR[lib.ps_m2(s.d, bytes(m))]
+    def manifest(s, m, sig): return s.ERR[lib.ps_manifest(s.d, bytes(m), bytes(sig))]
+    def m2mm(s, m): return s.ERR[lib.ps_m2mm(s.d, bytes(m))]
     def image(s, ct, size):
         out = C.create_string_buffer(size + CHUNK); r = s.ERR[lib.ps_image(s.d, bytes(ct), out)]
         if r == "ok": s.fw = out.raw[:size]
