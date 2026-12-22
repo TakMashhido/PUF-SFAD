@@ -2,7 +2,8 @@
 ns-3 in e16). Schemes: signed plaintext multicast (no confidentiality, lower bound), SUIT key wrap
 (provisioned device key), PUF-SFAD, PUF-SFAD with manifest multicast, and per-device encrypted
 images (the PUF-bound designs of the related work). Three sweeps: fleet size, image size and the
-background traffic load. Each point is the mean over independent placements (seeds)."""
+background traffic load. Each point is the mean over independent placements (10 seeds, 5 at 10000
+devices); every scheme sees the same placements, so differences between schemes are paired."""
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from common import save
@@ -27,13 +28,13 @@ def run(args):
 jobs = []
 for n in (100, 300, 1000, 3000, 10000):
     for sc in SCHEMES:
-        for seed in range(3 if n == 10000 else 5): jobs.append(("size", n, 65536, 600.0, sc, seed))
+        for seed in range(5 if n == 10000 else 10): jobs.append(("size", n, 65536, 600.0, sc, seed))
 for img in (16384, 262144):
     for sc in SCHEMES:
-        for seed in range(5): jobs.append(("image", 1000, img, 600.0, sc, seed))
+        for seed in range(10): jobs.append(("image", 1000, img, 600.0, sc, seed))
 for bg in (60.0, 3600.0):
     for sc in SCHEMES:
-        for seed in range(5): jobs.append(("load", 1000, 65536, bg, sc, seed))
+        for seed in range(10): jobs.append(("load", 1000, 65536, bg, sc, seed))
 jobs.sort(key=lambda j: -j[1])                       # largest first for load balance
 with ProcessPoolExecutor(max_workers=6) as ex:
     rows = list(ex.map(run, jobs))
