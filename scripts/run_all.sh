@@ -15,6 +15,7 @@ E e12 e12_lifetime.py & E e13 e13_telemetry.py & E e14 e14_fleet.py & E e15 e15_
 run host bash firmware/host/build_host.sh & run arm bash firmware/build.sh & run sim bash simulator/build.sh & wait
 echo "[2] dependent experiments"
 run tests "$PY" -m pytest -q tests -p no:cacheprovider & E e5b e5b_params.py & E e5c e5c_reliability.py &
-E e7 e7_cycles.py & E e8 e8_timing.py & E e10 e10_attacks.py & run proofs bash scripts/prove.sh & wait
+E e7 e7_cycles.py & E e8 e8_timing.py & E e10 e10_attacks.py & run proofs bash scripts/prove.sh &
+E e16 e16_ns3_check.py & E e17 e17_netsim_static.py & E e18 e18_netsim_mobile.py & E e19 e19_netsim_sensitivity.py & wait
 echo "[3] figures, numbers, schematics"
-E figs make_figures.py && E nums make_numbers.py && run diag "$PY" diagrams/diagrams.py
+E figs make_figures.py && E nums make_numbers.py && E net make_netfigures.py && run diag "$PY" diagrams/diagrams.py

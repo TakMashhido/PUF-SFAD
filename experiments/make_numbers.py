@@ -46,7 +46,9 @@ fl = {(r["image"], r["dr"], r["devices"]): r for r in R("e14_fleet")["rows"]}
 f = lambda dr, n, k: fl[(262144, dr, n)][k]
 N2 |= dict(FleetUni=it(f("DR5 (SF7)", 1000, "unicast_dutycycle_days")), FleetMulti=f'{f("DR5 (SF7)", 1000, "multicast_dutycycle_days"):.2f}', FleetGain=it(f("DR5 (SF7)", 1000, "gain")),
     FleetGainTen=it(f("DR5 (SF7)", 10000, "gain")), FleetGainTenSlow=it(f("DR0 (SF12)", 10000, "gain")), FleetFrames=it(f("DR5 (SF7)", 1, "frames_per_image")),
-    FleetHs=f'{f("DR5 (SF7)", 1, "handshake_airtime_s"):.2f}', FleetImg=it(f("DR5 (SF7)", 1, "image_airtime_s")))
+    FleetHs=f'{f("DR5 (SF7)", 1, "handshake_airtime_s"):.2f}', FleetImg=it(f("DR5 (SF7)", 1, "image_airtime_s")),
+    FleetKw=f'{f("DR5 (SF7)", 1000, "keywrap_dutycycle_days"):.2f}', FleetKwOver=f'{f("DR5 (SF7)", 1000, "over_keywrap"):.1f}',
+    FleetKwOverTen=f'{f("DR5 (SF7)", 10000, "over_keywrap"):.1f}')
 st = R("e15_stride"); sr = {r["lag"]: r for r in st["rows"]}
 N2 |= dict(StrideBlindZ=it(sr[32]["holdout"]["z"]), StrideHoldOnes=pc(sr[LAG]["holdout"]["ones"], 2), StrideHoldZ=f'{sr[LAG]["holdout"]["z"]:.1f}', StrideLag=it(LAG), StrideBytes=it(LAG // 8))
 ac = c["accum"]

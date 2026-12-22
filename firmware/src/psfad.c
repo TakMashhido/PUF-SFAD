@@ -57,18 +57,41 @@ int ps_m1(device *d, const fe_record *r, uint8_t out[M1_LEN]) {
 }
 int ps_vendor_verify(const manifest *m, const uint8_t sig[64], const uint8_t pk[64]) {
     uint8_t h[32]; sha256(h, m, sizeof *m); return uECC_verify(pk, h, 32, sig, uECC_secp256r1()); }
-int ps_m2(device *d, const uint8_t in[M2_LEN]) {
-    uint8_t t[32], pt[M2_PT]; noise_sym *s = &d->ss;
+static int m2_open(device *d, const uint8_t *in, size_t ptlen, uint8_t *pt) {   /* <- e, ee, se, payload */
+    uint8_t t[32]; noise_sym *s = &d->ss;
     mixhash(s, in, 32);
     if (!dh(t, d->e, in)) return PS_AUTH; mixkey(s, t);               /* ee */
     if (!dh(t, d->sk, in)) return PS_AUTH; mixkey(s, t);              /* se */
-    wipe(d->e, 32); wipe(d->sk, 32);
-    if (!dec_hash(s, in + 32, M2_PT, pt)) { ps_end(d); return PS_AUTH; }
-    memcpy(&d->m, pt, sizeof d->m); memcpy(d->kfw, pt + sizeof d->m + 64, 32); wipe(pt + sizeof d->m + 64, 32);
-    if (memcmp(d->m.magic, "PSFM", 4) || g32(d->m.chunk) != CHUNK || !ps_vendor_verify(&d->m, pt + sizeof d->m, d->pk_vendor)) { ps_end(d); return PS_SIG; }
-    if (g32(d->m.version) <= d->counter) { ps_end(d); return PS_ROLLBACK; }
-    uint8_t k2[32]; hkdf2(d->k_i2r, k2, s->ck, (const uint8_t *)"", 0); wipe(k2, 32); wipe(s, sizeof *s);
+    wipe(d->e, 32); wipe(d->sk, 32); wipe(t, 32);
+    if (!dec_hash(s, in + 32, ptlen, pt)) { ps_end(d); return PS_AUTH; }
     return PS_OK;
+}
+static int m2_finish(device *d) {
+    if (g32(d->m.version) <= d->counter) { ps_end(d); return PS_ROLLBACK; }
+    uint8_t k2[32]; hkdf2(d->k_i2r, k2, d->ss.ck, (const uint8_t *)"", 0); wipe(k2, 32); wipe(&d->ss, sizeof d->ss);
+    return PS_OK;
+}
+static int manifest_ok(const device *d, const manifest *m, const uint8_t sig[64]) {
+    return !memcmp(m->magic, "PSFM", 4) && g32(m->chunk) == CHUNK && ps_vendor_verify(m, sig, d->pk_vendor); }
+int ps_m2(device *d, const uint8_t in[M2_LEN]) {
+    uint8_t pt[M2_PT]; int e = m2_open(d, in, M2_PT, pt); if (e) return e;
+    memcpy(&d->m, pt, sizeof d->m); memcpy(d->kfw, pt + sizeof d->m + 64, 32); wipe(pt + sizeof d->m + 64, 32);
+    if (!manifest_ok(d, &d->m, pt + sizeof d->m)) { ps_end(d); return PS_SIG; }
+    return m2_finish(d);
+}
+int ps_manifest(device *d, const manifest *m, const uint8_t sig[64]) {
+    if (!manifest_ok(d, m, sig)) return PS_SIG;
+    if (g32(m->version) <= d->counter) return PS_ROLLBACK;
+    memcpy(&d->m, m, sizeof *m); d->mm = 1; return PS_OK;
+}
+int ps_m2mm(device *d, const uint8_t in[M2MM_LEN]) {
+    uint8_t pt[M2MM_PT], h[32];
+    if (!d->mm) { ps_end(d); return PS_STATE; }                       /* no verified manifest yet */
+    int e = m2_open(d, in, M2MM_PT, pt); if (e) return e;
+    sha256(h, &d->m, sizeof d->m);
+    if (!ct_eq(h, pt, 32)) { wipe(pt, sizeof pt); ps_end(d); return PS_SIG; }   /* m2 binds this release */
+    memcpy(d->kfw, pt + 32, 32); wipe(pt, sizeof pt);
+    return m2_finish(d);
 }
 void ps_chunk_key(gcm_ctx *g, const uint8_t kfw[32], uint32_t idx) {
     uint8_t info[8], k[32]; memcpy(info, "chnk", 4); p32(info + 4, idx); hkdf_expand1(k, kfw, info, 8); gcm_init(g, k); wipe(k, 32); }

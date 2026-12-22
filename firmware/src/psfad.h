@@ -9,6 +9,8 @@ typedef struct { uint8_t magic[4]; uint8_t cls[4]; uint8_t version[4], size[4], 
 #define M1_LEN (16 + 32 + 8 + 16)                    /* id, e, {version, nonce-free status}, tag */
 #define M2_PT  (sizeof(manifest) + 64 + 32)          /* manifest, vendor signature, content key */
 #define M2_LEN (32 + M2_PT + 16)
+#define M2MM_PT (32 + 32)                            /* manifest multicast: manifest digest, content key */
+#define M2MM_LEN (32 + M2MM_PT + 16)
 #define M3_LEN (8 + 32 + 16)                         /* status, optional new static key, tag */
 typedef struct { uint8_t ck[32], h[32], k[32]; uint32_t n; } noise_sym;
 typedef struct {
@@ -16,6 +18,7 @@ typedef struct {
     uint32_t counter; manifest m; uint8_t kfw[32];
     uint8_t w[FE_BLOCKS];                             /* decoder weights: health telemetry */
     uint8_t newpk[32]; uint8_t rotate;                /* pending static key after re-enrolment */
+    uint8_t mm;                                       /* broadcast manifest verified (manifest multicast) */
 } device;
 enum { PS_OK = 0, PS_PUF = -1, PS_AUTH = -2, PS_SIG = -3, PS_ROLLBACK = -4, PS_IMAGE = -5, PS_STATE = -6 };
 void platform_random(uint8_t *p, size_t n);
@@ -29,6 +32,10 @@ int  ps_boot_ex(device *d, const fe_record *r, const uint8_t *sram, size_t n, ui
                 const uint8_t *sealed_in, uint8_t *sealed_out, int rotate, fe_record *new_rec);
 int  ps_m1(device *d, const fe_record *r, uint8_t out[M1_LEN]);
 int  ps_m2(device *d, const uint8_t in[M2_LEN]);
+/* manifest multicast: the signed manifest arrives once by broadcast and is checked before m2,
+ * which then carries only the manifest digest and the content key */
+int  ps_manifest(device *d, const manifest *m, const uint8_t sig[64]);
+int  ps_m2mm(device *d, const uint8_t in[M2MM_LEN]);
 /* ct: chunks of CHUNK bytes each followed by a 16-byte tag; pt may be flash staging area */
 int  ps_image(device *d, const uint8_t *ct, uint8_t *pt);
 void ps_m3(device *d, uint8_t out[M3_LEN]);

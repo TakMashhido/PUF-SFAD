@@ -6,12 +6,15 @@
    "devices": 1,
    "frames_per_image": 276,
    "image_airtime_s": 110.294016,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 0.030637226666666666,
-   "multicast_airtime_h": 0.030793884444444444,
-   "gain": 0.9949126983943709,
+   "multicast_airtime_h": 0.030806684444444447,
+   "gain": 0.9944993178969528,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.12777392592592593,
+   "over_keywrap": 1.0045960805775016,
    "unicast_dutycycle_days": 0.1276551111111111,
-   "multicast_dutycycle_days": 0.12830785185185184
+   "multicast_dutycycle_days": 0.1283611851851852
   },
   {
    "image": 65536,
@@ -19,12 +22,15 @@
    "devices": 100,
    "frames_per_image": 276,
    "image_airtime_s": 110.294016,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 3.0637226666666666,
-   "multicast_airtime_h": 0.04630300444444444,
-   "gain": 66.16682229211716,
+   "multicast_airtime_h": 0.04758300444444444,
+   "gain": 64.38691088209274,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.1395365925925926,
+   "over_keywrap": 1.4208639815176582,
    "unicast_dutycycle_days": 12.76551111111111,
-   "multicast_dutycycle_days": 0.19292918518518515
+   "multicast_dutycycle_days": 0.19826251851851848
   },
   {
    "image": 65536,
@@ -32,12 +38,15 @@
    "devices": 1000,
    "frames_per_image": 276,
    "image_airtime_s": 110.294016,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 30.637226666666667,
-   "multicast_airtime_h": 0.18729500444444447,
-   "gain": 163.57738295019126,
+   "multicast_airtime_h": 0.2000950044444444,
+   "gain": 153.11340106530733,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.24646992592592593,
+   "over_keywrap": 3.3826812015830034,
    "unicast_dutycycle_days": 127.65511111111111,
-   "multicast_dutycycle_days": 0.780395851851852
+   "multicast_dutycycle_days": 0.833729185185185
   },
   {
    "image": 65536,
@@ -45,12 +54,15 @@
    "devices": 10000,
    "frames_per_image": 276,
    "image_airtime_s": 110.294016,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 306.37226666666663,
-   "multicast_airtime_h": 1.5972150044444444,
-   "gain": 191.81654681063517,
+   "multicast_airtime_h": 1.7252150044444443,
+   "gain": 177.58497687383897,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 1.3158032592592592,
+   "over_keywrap": 5.463123610059006,
    "unicast_dutycycle_days": 1276.551111111111,
-   "multicast_dutycycle_days": 6.655062518518518
+   "multicast_dutycycle_days": 7.188395851851852
   },
   {
    "image": 65536,
@@ -58,12 +70,15 @@
    "devices": 1,
    "frames_per_image": 588,
    "image_airtime_s": 397.996032,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 0.11055445333333334,
-   "multicast_airtime_h": 0.11114154666666667,
-   "gain": 0.9947176069531034,
+   "multicast_airtime_h": 0.11118136888888888,
+   "gain": 0.9943613254466935,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 0.46102400000000004,
+   "over_keywrap": 1.0048407538516513,
    "unicast_dutycycle_days": 0.46064355555555553,
-   "multicast_dutycycle_days": 0.46308977777777777
+   "multicast_dutycycle_days": 0.46325570370370367
   },
   {
    "image": 65536,
@@ -71,12 +86,15 @@
    "devices": 100,
    "frames_per_image": 588,
    "image_airtime_s": 397.996032,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 11.055445333333333,
-   "multicast_airtime_h": 0.16926378666666664,
-   "gain": 65.3148883825042,
+   "multicast_airtime_h": 0.1732460088888889,
+   "gain": 63.81356433107632,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 0.4986880000000001,
+   "over_keywrap": 1.4475150201536238,
    "unicast_dutycycle_days": 46.06435555555555,
-   "multicast_dutycycle_days": 0.7052657777777777
+   "multicast_dutycycle_days": 0.7218583703703704
   },
   {
    "image": 65536,
@@ -84,12 +102,15 @@
    "devices": 1000,
    "frames_per_image": 588,
    "image_airtime_s": 397.996032,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 110.55445333333334,
-   "multicast_airtime_h": 0.6976477866666667,
-   "gain": 158.46743220036302,
+   "multicast_airtime_h": 0.7374700088888889,
+   "gain": 149.91043974778106,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 0.841088,
+   "over_keywrap": 3.653353399054206,
    "unicast_dutycycle_days": 460.64355555555557,
-   "multicast_dutycycle_days": 2.9068657777777775
+   "multicast_dutycycle_days": 3.0727917037037034
   },
   {
    "image": 65536,
@@ -97,12 +118,15 @@
    "devices": 10000,
    "frames_per_image": 588,
    "image_airtime_s": 397.996032,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 1105.5445333333334,
-   "multicast_airtime_h": 5.981487786666666,
-   "gain": 184.8276838076478,
+   "multicast_airtime_h": 6.37971000888889,
+   "gain": 173.29071882467562,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 4.265088,
+   "over_keywrap": 6.232491577439209,
    "unicast_dutycycle_days": 4606.435555555556,
-   "multicast_dutycycle_days": 24.922865777777776
+   "multicast_dutycycle_days": 26.58212503703704
   },
   {
    "image": 65536,
@@ -110,12 +134,15 @@
    "devices": 1,
    "frames_per_image": 1371,
    "image_airtime_s": 3829.850112,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 1.0638472533333334,
-   "multicast_airtime_h": 1.069051448888889,
-   "gain": 0.9951319503275876,
+   "multicast_airtime_h": 1.070054968888889,
+   "gain": 0.994198694706309,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 4.435550814814815,
+   "over_keywrap": 1.0051879814968407,
    "unicast_dutycycle_days": 4.432696888888889,
-   "multicast_dutycycle_days": 4.454381037037037
+   "multicast_dutycycle_days": 4.4585623703703705
   },
   {
    "image": 65536,
@@ -123,12 +150,15 @@
    "devices": 100,
    "frames_per_image": 1371,
    "image_airtime_s": 3829.850112,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 106.38472533333334,
-   "multicast_airtime_h": 1.584266808888889,
-   "gain": 67.15076320253486,
+   "multicast_airtime_h": 1.6846188088888887,
+   "gain": 63.15062183325657,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 4.718089481481481,
+   "over_keywrap": 1.487730375735263,
    "unicast_dutycycle_days": 443.2696888888889,
-   "multicast_dutycycle_days": 6.601111703703704
+   "multicast_dutycycle_days": 7.019245037037036
   },
   {
    "image": 65536,
@@ -136,12 +166,15 @@
    "devices": 1000,
    "frames_per_image": 1371,
    "image_airtime_s": 3829.850112,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 1063.8472533333334,
-   "multicast_airtime_h": 6.268042808888889,
-   "gain": 169.72558831676477,
+   "multicast_airtime_h": 7.271562808888889,
+   "gain": 146.30242236687656,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 7.286622814814813,
+   "over_keywrap": 4.1580549920560665,
    "unicast_dutycycle_days": 4432.696888888889,
-   "multicast_dutycycle_days": 26.116845037037038
+   "multicast_dutycycle_days": 30.298178370370366
   },
   {
    "image": 65536,
@@ -149,12 +182,15 @@
    "devices": 10000,
    "frames_per_image": 1371,
    "image_airtime_s": 3829.850112,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 10638.472533333332,
-   "multicast_airtime_h": 53.10580280888889,
-   "gain": 200.32599020521081,
+   "multicast_airtime_h": 63.14100280888889,
+   "gain": 168.48754470265817,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 32.971956148148145,
+   "over_keywrap": 7.979129613105466,
    "unicast_dutycycle_days": 44326.968888888885,
-   "multicast_dutycycle_days": 221.27417837037038
+   "multicast_dutycycle_days": 263.08751170370374
   },
   {
    "image": 262144,
@@ -162,12 +198,15 @@
    "devices": 1,
    "frames_per_image": 1102,
    "image_airtime_s": 440.376832,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 0.12232689777777778,
-   "multicast_airtime_h": 0.12248355555555554,
-   "gain": 0.9987209893028725,
+   "multicast_airtime_h": 0.12249635555555555,
+   "gain": 0.9986166300457737,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.5098142222222222,
+   "over_keywrap": 1.0011519083494758,
    "unicast_dutycycle_days": 0.5096954074074074,
-   "multicast_dutycycle_days": 0.5103481481481481
+   "multicast_dutycycle_days": 0.5104014814814815
   },
   {
    "image": 262144,
@@ -175,12 +214,15 @@
    "devices": 100,
    "frames_per_image": 1102,
    "image_airtime_s": 440.376832,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 12.232689777777777,
-   "multicast_airtime_h": 0.13799267555555556,
-   "gain": 88.64738456971888,
+   "multicast_airtime_h": 0.13927267555555556,
+   "gain": 87.83266156826424,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.5215768888888889,
+   "over_keywrap": 1.1125930369557386,
    "unicast_dutycycle_days": 50.96954074074075,
-   "multicast_dutycycle_days": 0.5749694814814814
+   "multicast_dutycycle_days": 0.5803028148148147
   },
   {
    "image": 262144,
@@ -188,12 +230,15 @@
    "devices": 1000,
    "frames_per_image": 1102,
    "image_airtime_s": 440.376832,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 122.32689777777777,
-   "multicast_airtime_h": 0.27898467555555556,
-   "gain": 438.4717459271996,
+   "multicast_airtime_h": 0.29178467555555554,
+   "gain": 419.23688262541003,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 0.6285102222222222,
+   "over_keywrap": 1.9343670770904695,
    "unicast_dutycycle_days": 509.69540740740734,
-   "multicast_dutycycle_days": 1.1624361481481482
+   "multicast_dutycycle_days": 1.2157694814814815
   },
   {
    "image": 262144,
@@ -201,12 +246,15 @@
    "devices": 10000,
    "frames_per_image": 1102,
    "image_airtime_s": 440.376832,
-   "handshake_airtime_s": 0.563968,
+   "handshake_airtime_s": 0.6100479999999999,
    "unicast_airtime_h": 1223.2689777777775,
-   "multicast_airtime_h": 1.6889046755555557,
-   "gain": 724.2972297269473,
+   "multicast_airtime_h": 1.8169046755555553,
+   "gain": 673.2708623823307,
+   "keywrap_frame_airtime_s": 0.102656,
+   "keywrap_dutycycle_days": 1.697843555555555,
+   "over_keywrap": 4.458853775647785,
    "unicast_dutycycle_days": 5096.954074074073,
-   "multicast_dutycycle_days": 7.037102814814815
+   "multicast_dutycycle_days": 7.570436148148148
   },
   {
    "image": 262144,
@@ -214,12 +262,15 @@
    "devices": 1,
    "frames_per_image": 2350,
    "image_airtime_s": 1590.6304,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 0.4418417777777778,
-   "multicast_airtime_h": 0.4424288711111111,
-   "gain": 0.9986730221021541,
+   "multicast_airtime_h": 0.4424686933333334,
+   "gain": 0.9985831414402843,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 1.8413878518518518,
+   "over_keywrap": 1.001211968299595,
    "unicast_dutycycle_days": 1.8410074074074074,
-   "multicast_dutycycle_days": 1.8434536296296298
+   "multicast_dutycycle_days": 1.843619555555556
   },
   {
    "image": 262144,
@@ -227,12 +278,15 @@
    "devices": 100,
    "frames_per_image": 2350,
    "image_airtime_s": 1590.6304,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 44.18417777777778,
-   "multicast_airtime_h": 0.5005511111111111,
-   "gain": 88.2710612302884,
+   "multicast_airtime_h": 0.5045333333333333,
+   "gain": 87.57434813248767,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 1.8790518518518518,
+   "over_keywrap": 1.1187675423381374,
    "unicast_dutycycle_days": 184.10074074074075,
-   "multicast_dutycycle_days": 2.0856296296296297
+   "multicast_dutycycle_days": 2.102222222222222
   },
   {
    "image": 262144,
@@ -240,12 +294,15 @@
    "devices": 1000,
    "frames_per_image": 2350,
    "image_airtime_s": 1590.6304,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 441.84177777777774,
-   "multicast_airtime_h": 1.0289351111111111,
-   "gain": 429.41656184776144,
+   "multicast_airtime_h": 1.0687573333333333,
+   "gain": 413.41637058032916,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 2.221451851851852,
+   "over_keywrap": 2.0046149331768346,
    "unicast_dutycycle_days": 1841.0074074074073,
-   "multicast_dutycycle_days": 4.28722962962963
+   "multicast_dutycycle_days": 4.453155555555556
   },
   {
    "image": 262144,
@@ -253,12 +310,15 @@
    "devices": 10000,
    "frames_per_image": 2350,
    "image_airtime_s": 1590.6304,
-   "handshake_airtime_s": 2.113536,
+   "handshake_airtime_s": 2.2568960000000002,
    "unicast_airtime_h": 4418.417777777778,
-   "multicast_airtime_h": 6.31277511111111,
-   "gain": 699.9168669894361,
+   "multicast_airtime_h": 6.710997333333333,
+   "gain": 658.3846719520543,
+   "keywrap_frame_airtime_s": 0.328704,
+   "keywrap_dutycycle_days": 5.645451851851852,
+   "over_keywrap": 4.953100234078957,
    "unicast_dutycycle_days": 18410.074074074073,
-   "multicast_dutycycle_days": 26.303229629629623
+   "multicast_dutycycle_days": 27.96248888888889
   },
   {
    "image": 262144,
@@ -266,12 +326,15 @@
    "devices": 1,
    "frames_per_image": 5483,
    "image_airtime_s": 15316.606976,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 4.2546130488888885,
-   "multicast_airtime_h": 4.259817244444444,
-   "gain": 0.9987783054396658,
+   "multicast_airtime_h": 4.2608207644444445,
+   "gain": 0.9985430704789655,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 17.730408296296297,
+   "over_keywrap": 1.0012978581863996,
    "unicast_dutycycle_days": 17.727554370370367,
-   "multicast_dutycycle_days": 17.749238518518517
+   "multicast_dutycycle_days": 17.753419851851852
   },
   {
    "image": 262144,
@@ -279,12 +342,15 @@
    "devices": 100,
    "frames_per_image": 5483,
    "image_airtime_s": 15316.606976,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 425.46130488888883,
-   "multicast_airtime_h": 4.775032604444444,
-   "gain": 89.10123555866056,
+   "multicast_airtime_h": 4.875384604444444,
+   "gain": 87.2672290307178,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 18.012946962962964,
+   "over_keywrap": 1.1277500877722586,
    "unicast_dutycycle_days": 1772.755437037037,
-   "multicast_dutycycle_days": 19.895969185185184
+   "multicast_dutycycle_days": 20.31410251851852
   },
   {
    "image": 262144,
@@ -292,12 +358,15 @@
    "devices": 1000,
    "frames_per_image": 5483,
    "image_airtime_s": 15316.606976,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 4254.613048888888,
-   "multicast_airtime_h": 9.458808604444444,
-   "gain": 449.8043280936838,
+   "multicast_airtime_h": 10.462328604444442,
+   "gain": 406.66023881925395,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 20.581480296296295,
+   "over_keywrap": 2.11807096594974,
    "unicast_dutycycle_days": 17727.55437037037,
-   "multicast_dutycycle_days": 39.41170251851852
+   "multicast_dutycycle_days": 43.593035851851845
   },
   {
    "image": 262144,
@@ -305,12 +374,15 @@
    "devices": 10000,
    "frames_per_image": 5483,
    "image_airtime_s": 15316.606976,
-   "handshake_airtime_s": 18.735104,
+   "handshake_airtime_s": 22.347776,
    "unicast_airtime_h": 42546.130488888884,
-   "multicast_airtime_h": 56.29656860444445,
-   "gain": 755.7499780817901,
+   "multicast_airtime_h": 66.33176860444445,
+   "gain": 641.4140823321595,
+   "keywrap_frame_airtime_s": 2.465792,
+   "keywrap_dutycycle_days": 46.26681362962962,
+   "over_keywrap": 5.97366335615098,
    "unicast_dutycycle_days": 177275.54370370368,
-   "multicast_dutycycle_days": 234.56903585185185
+   "multicast_dutycycle_days": 276.38236918518515
   }
  ]
 }

@@ -22,6 +22,14 @@ The update protocol is Noise `KK_25519_AESGCM_SHA256` with the device as initiat
 
 The prologue is `"PUF-SFAD/2" || id`. The manifest is `"PSFM" || class || version || size || chunk size || SHA-256(image)`, big-endian. The device accepts an image only if the vendor signature verifies, the version exceeds its counter, every chunk tag verifies and the image hash matches.
 
+## Manifest multicast
+
+The manifest and its signature are the same for every device, so they can be broadcast once per release with the image fragments. The device verifies the signature and checks the version against its counter when the manifest arrives (`ps_manifest`); `m2` then carries only `SHA-256(manifest)` (32) and the content key (32), 112 bytes in total (`ps_m2mm`). The device accepts the content key only if the hash matches the manifest it verified. [`formal/v2_core_mm.spthy`](../formal/v2_core_mm.spthy) proves the same lemmas for this variant, and `tests/test_device.py::test_manifest_multicast` covers a forged manifest, an older release, a missing manifest and a manifest that `m2` does not bind.
+
+## Running over LoRaWAN
+
+Devices are grouped by downlink data rate into Class C multicast sessions. Inside a session the gateway sends a due handshake frame before the next coded fragment, every frame followed by the duty-cycle off-time; devices send `m1` and `m3` in the gateway's idle time. Fragments are identical for every device, so a device keeps what it heard on earlier contacts of a mobile gateway. [`experiments/lorasim.py`](../experiments/lorasim.py) implements this model.
+
 ## Formal model
 
 [`formal/v2_core.spthy`](../formal/v2_core.spthy) models these messages; [`formal/README.md`](../formal/README.md) lists the lemmas.

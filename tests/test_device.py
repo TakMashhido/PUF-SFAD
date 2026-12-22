@@ -63,6 +63,24 @@ def test_update(world):
         assert d.m2(m2) == "ok" and d.image(s.image, len(fw)) == "ok" and d.fw == fw
         assert s.receipt(d.m3())[:4] == (3).to_bytes(4, "big")
 
+def test_manifest_multicast(world):
+    B, v, s, fw, d, _ = world
+    m_old, sig_old = v.release(os.urandom(100), 2)
+    for r in range(5, 9):                                    # honest path: manifest by broadcast, 112-byte m2
+        assert d.boot(B[0, r]) == "ok" and d.manifest(s.m, s.sig) == "ok"
+        m2 = s.respond(d.m1(), mm=True); assert len(m2) == 112
+        assert d.m2mm(m2) == "ok" and d.image(s.image, len(fw)) == "ok" and d.fw == fw
+        assert s.receipt(d.m3())[:4] == (3).to_bytes(4, "big")
+    assert d.boot(B[0, 5]) == "ok"; bad = bytearray(s.sig); bad[5] ^= 1
+    assert d.manifest(s.m, bytes(bad)) == "sig"              # forged broadcast manifest
+    d.ctr = 3; assert d.boot(B[0, 5]) == "ok"
+    assert d.manifest(m_old, sig_old) == "rollback"          # older signed release than the installed one
+    d.ctr = 0
+    assert d.boot(B[0, 5]) == "ok"; assert d.m2mm(s.respond(d.m1(), mm=True)) == "state"   # m2 before a manifest
+    m_other, sig_other = v.release(os.urandom(100), 4)       # valid but different release than the m2 binds
+    assert d.boot(B[0, 6]) == "ok" and d.manifest(m_other, sig_other) == "ok"
+    assert d.m2mm(s.respond(d.m1(), mm=True)) == "sig"
+
 def test_rejections(world):
     B, v, s, fw, d, e = world
     assert d.boot(B[1, 5]) == "puf"                                       # other silicon, same record
