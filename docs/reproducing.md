@@ -18,7 +18,11 @@
 | Lifetime and telemetry figure | `e12_lifetime.py`, `e13_telemetry.py` | `e12_lifetime.json`, `e13_telemetry.json` |
 | Cycle breakdown, scheme comparison | `e7_cycles.py`, `make_figures.py` | `e7_cycles.json`, `e9_comparison.json` |
 | Constant-time results | `e8_timing.py` | `e8_timing.json` |
-| Fleet airtime figure | `e14_fleet.py` | `e14_fleet.json` |
+| Fleet airtime figure (analytic bound) | `e14_fleet.py` | `e14_fleet.json` |
+| Simulator against ns-3 | `e16_ns3_check.py`, `netsim/ns3/pufsfad-uplink.cc` | `e16_ns3_check.json`, `ns3_runs/` |
+| Fixed-gateway scaling, image size, load | `e17_netsim_static.py` | `e17_netsim_static.json`, `tab_netsim.tex` |
+| Mobile gateway | `e18_netsim_mobile.py` | `e18_netsim_mobile.json` |
+| Network figures and numbers | `make_netfigures.py` | `figures/f_ns3.pdf`, `f_netscale.pdf`, `f_mobile.pdf`, `netnumbers.tex` |
 | Active attacks, server cost | `e10_attacks.py` | `e10_attacks.json` |
 | Tamarin table | `scripts/prove.sh` | `tamarin/summary.txt` |
 | Every number in the text | `make_numbers.py` | `numbers.tex` |
@@ -27,6 +31,7 @@
 
 - ECDSA verification time depends on the signature, which is regenerated each run, so cycle totals change by under 0.5 %.
 - The SP 800-90B permutation tests are randomised. A single test can fail at the 0.001 level on one rerun; `e5b_params.json` records every verdict.
+- The ns-3 cross-check reuses the cached runs in `results/ns3_runs/`; delete them and run `make ns3` to rerun ns-3 (about half an hour on 12 cores; the shadowed runs stop at 5,000 devices because ns-3's correlated shadowing needs more than 16 GB at 10,000).
 - All other experiments use fixed seeds and reproduce exactly.
 
 ## Cycle model calibration
