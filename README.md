@@ -37,7 +37,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 | Fleet monitor detects a common-mode shift | p = 4.9e-13, 71 of 84 boards | [`e13_telemetry.json`](results/e13_telemetry.json) |
 | 256 KiB update on Cortex-M4 / M0+ | 77.5 M / 166.0 M cycles, 1.74 KB peak stack | [`e7_cycles.json`](results/e7_cycles.json) |
 | Simulator uplink model against ns-3 lorawan, 100 to 10,000 devices | within 1.7 percentage points | [`e16_ns3_check.json`](results/e16_ns3_check.json) |
-| Fleet update, 1,000 devices, one gateway, 64 KiB image | key wrap 24.9 h; PUF-SFAD 27.5 h; manifest multicast 26.4 h; per-device images 44 days | [`e17_netsim_static.json`](results/e17_netsim_static.json) |
+| Fleet update, 1,000 devices, one gateway, 64 KiB image | key wrap 25.0 h; PUF-SFAD 27.8 h (+11.4 ± 1.8 %); manifest multicast 26.3 h (+5.4 ± 1.0 %); per-device images 43 days | [`e17_netsim_static.json`](results/e17_netsim_static.json) |
 | Mobile gateway at 10 m/s, 300 devices, 32 KiB image | median device updated after 1.08 passes (manifest multicast); per-device images reach 10 % in 30 passes | [`e18_netsim_mobile.json`](results/e18_netsim_mobile.json) |
 | Active attacks (11 vectors, 500 to 3,000 attempts each) | 0 accepted; 336 of 336 honest updates complete | [`e10_attacks.json`](results/e10_attacks.json) |
 
@@ -51,7 +51,7 @@ PUF-SFAD binds every firmware update to the target silicon using the SRAM power-
 │                    benchmark image (bench/), host build and reference server (host/)
 ├── simulator/       cmsim: Cortex-M0+/M3/M4 cycle model on Unicorn and Capstone
 ├── netsim/          ns-3 scenario used to cross-check the LoRaWAN model
-├── experiments/     One script per experiment (e1 to e18), the LoRaWAN simulator (lorasim.py),
+├── experiments/     One script per experiment (e1 to e19), the LoRaWAN simulator (lorasim.py),
 │                    figure and number generators
 ├── formal/          Tamarin models of the earlier design, PUF-SFAD and its manifest-multicast variant
 ├── tests/           Known-answer, interoperability and protocol tests
@@ -102,7 +102,7 @@ Individual targets: `make bench` (cycle counts), `make proofs` (Tamarin), `make 
 
 <p align="center"><img src="docs/images/netscale.png" width="900" alt="Fixed gateway with a 64 KiB image: fleet completion time and radio energy per device against the number of devices, from 100 to 10,000, for per-device images, PUF-SFAD, PUF-SFAD with manifest multicast, SUIT key wrap and plaintext multicast."></p>
 
-Five schemes are compared on the same cells: signed plaintext multicast (no confidentiality, the lower bound), SUIT key wrap (needs a provisioned device key), PUF-SFAD, PUF-SFAD with manifest multicast, and per-device encrypted images as in earlier PUF-bound designs. Over key wrap, PUF-SFAD costs 1.2 % of fleet time at 100 devices and 10 % at 1,000 (6 % with manifest multicast). The cost grows with the number of devices per gateway, because every exchange takes gateway airtime from the fragments: at 10,000 devices it is 74 % (49 % with manifest multicast). Per-device images are 4.5 times slower than PUF-SFAD at 100 devices, 39 times at 1,000 and 160 times at 10,000.
+Five schemes are compared on the same cells: signed plaintext multicast (no confidentiality, the lower bound), SUIT key wrap (needs a provisioned device key), PUF-SFAD, PUF-SFAD with manifest multicast, and per-device encrypted images as in earlier PUF-bound designs. Every scheme runs on the same ten placements (five at 10,000 devices), so overheads are paired differences with 95 % confidence intervals. Over key wrap, PUF-SFAD costs 1.2 ± 0.3 % of fleet time at 100 devices and 11.4 ± 1.8 % at 1,000 (5.4 ± 1.0 % with manifest multicast). The cost grows linearly with the number of devices per gateway, because every exchange takes gateway airtime from the fragments; a first-order airtime model predicts most of it, and the rest is uplink contention. At 10,000 devices the overhead is 70 ± 16 % (52 ± 25 % with manifest multicast). Per-device images are 4.7 times slower than PUF-SFAD at 100 devices, 37 times at 1,000 and 161 times at 10,000. `e19_netsim_sensitivity.py` varies the session margin, shadowing and cell radius.
 
 ## Experiments
 
@@ -124,6 +124,7 @@ Five schemes are compared on the same cells: signed plaintext multicast (no conf
 | `e16_ns3_check.py` | Simulator uplink model against ns-3 `lorawan` | `e16_ns3_check.json`, `ns3_runs/` |
 | `e17_netsim_static.py` | Fixed gateway: fleet size, image size and background load | `e17_netsim_static.json` |
 | `e18_netsim_mobile.py` | Gateway on a vehicle at three speeds | `e18_netsim_mobile.json` |
+| `e19_netsim_sensitivity.py` | Session margin, shadowing and cell radius; check of the airtime cost model | `e19_netsim_sensitivity.json` |
 
 ## Formal verification
 
